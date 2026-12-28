@@ -369,8 +369,16 @@
     }
     body[data-theme="night"] input[type="date"],
     body[data-theme="night"] input[type="time"],
-    body[data-theme="night"] input[type="datetime-local"] {
+    body[data-theme="night"] input[type="datetime-local"],
+    body[data-theme="night"] input[type="number"],
+    body[data-theme="night"] input[type="search"] {
       color-scheme: dark;
+    }
+
+    #priorities-list input[type="text"],
+    body[data-theme="night"] #priorities-list input[type="text"] {
+      background: transparent;
+      border: 0;
     }
 
     #cal-dt-trigger {
