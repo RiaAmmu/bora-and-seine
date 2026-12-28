@@ -335,9 +335,9 @@
 
     body.focus-mode #sidebar,
     body.focus-mode #mobile-nav,
-    body.focus-mode .focus-hide { display: none !important; }
-    body.focus-mode #main-shell { max-width: 820px; margin: 0 auto; }
-
+    body.focus-mode .focus-hide,
+    body.focus-mode .view-section { display: none !important; }
+    body.focus-mode #main-shell { max-width: 820px; margin: 0 auto; justify-content: flex-start; }
     input, select, textarea {
       background: rgba(255, 255, 255, 0.65);
       color: #231b2e;
@@ -740,8 +740,8 @@
     class="fixed top-0 right-0 h-screen w-full max-w-lg z-50 p-4 translate-x-full transition-transform duration-300 pointer-events-none"
     aria-label="Settings and Background Images"
   >
-    <div class="glass-strong rounded-3xl h-full p-5 sm:p-6 flex flex-col pointer-events-auto overflow-hidden">
-      <div class="flex items-start justify-between gap-3 pb-4 border-b border-[var(--glass-border)]">
+    <div class="glass-strong rounded-3xl h-full flex flex-col p-5 overflow-hidden pointer-events-auto">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-[var(--glass-border)] shrink-0">
         <div>
           <h3 class="font-serif text-2xl font-bold">Settings &amp; Backgrounds</h3>
           <p class="text-xs text-muted mt-0.5">Upload your 5 BT21 scenes — stored in IndexedDB across reloads</p>
@@ -749,6 +749,7 @@
         <button type="button" onclick="closeSettingsDrawer()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold transition" aria-label="Close settings">✕</button>
       </div>
 
+      <div class="flex-1 overflow-y-auto pr-1">
       <div class="py-4 space-y-3 border-b border-[var(--glass-border)]">
         <!-- Firebase Cloud Sync Card -->
         <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
@@ -759,10 +760,9 @@
             </div>
             <span id="firebase-status-pill" class="text-[10px] font-bold px-2.5 py-1 rounded-full accent-soft-bg">Local</span>
           </div>
-
           <div id="firebase-signed-out-ui" class="space-y-2">
-            <button type="button" onclick="signInWithFirebaseGoogle()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-white text-[#231b2e] border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center gap-2 transition">
-              <span>🔑</span><span>Continue with Google</span>
+            <button type="button" onclick="signInWithFirebaseGoogle()" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center gap-2 transition">
+              <span>Continue with Google</span>
             </button>
             <div class="flex gap-2">
               <input id="firebase-email-input" type="email" placeholder="you@email.com" class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs" />
@@ -827,12 +827,13 @@
         </div>
       </div>
 
-      <div id="bg-slots-container" class="flex-1 overflow-y-auto py-4 space-y-3 pr-1"></div>
+      <div id="bg-slots-container" class="py-4 space-y-3"></div>
+      </div>
     </div>
   </aside>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden glass-strong px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all"></div>
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden glass-strong px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all"></div>
 
   <!-- Centered Exercise / Pose Details Modal -->
   <div id="exercise-modal-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[3px] z-50 hidden items-center justify-center p-4" onclick="closeExerciseModal()" role="dialog" aria-modal="true" aria-labelledby="exercise-modal-title">
@@ -1031,11 +1032,18 @@
               </svg>
             </button>
           </div>
-          <button id="focus-mode-btn" type="button" onclick="toggleFocusMode()" class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold accent-btn flex items-center gap-2 shadow-sm">
-            <span id="focus-icon">🎯</span><span id="focus-label">Focus Mode</span>
+          <button id="focus-mode-btn" type="button" onclick="toggleFocusMode()" class="w-10 h-10 rounded-2xl accent-btn flex items-center justify-center shadow-sm" title="Focus Mode (Show greetings only)" aria-label="Focus Mode">
+            <svg id="focus-icon-svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
           </button>
           <button type="button" onclick="openSettingsDrawer()" class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-[var(--glass-border)] hover:bg-black/5 flex items-center gap-1.5 transition" title="Background Images & Settings">
-            <span>⚙️</span><span class="hidden sm:inline">Settings</span>
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span class="hidden sm:inline">Settings</span>
           </button>
         </div>
       </header>
@@ -2678,9 +2686,17 @@
     function toggleFocusMode() {
       focusMode = !focusMode;
       document.body.classList.toggle('focus-mode', focusMode);
-      document.getElementById('focus-icon').textContent = focusMode ? '✨' : '🎯';
-      document.getElementById('focus-label').textContent = focusMode ? 'Exit Focus' : 'Focus Mode';
-      if (focusMode) switchView('today');
+      const btn = document.getElementById('focus-mode-btn');
+      const iconSvg = document.getElementById('focus-icon-svg');
+      if (btn) {
+        btn.title = focusMode ? 'Exit Focus Mode' : 'Focus Mode (Show greetings only)';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      if (iconSvg) {
+        iconSvg.innerHTML = focusMode
+          ? `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" />`
+          : `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />`;
+      }
     }
 
     function applySidebarCollapsed(collapsed) {
@@ -3640,10 +3656,6 @@
       hydrateVideoGuides();
       showToast('Video URL saved');
     }
-    function toggleVideoFullscreen() {}
-    function handleVideoUpload() {}
-    function clearVideoSlot() {}
-    function saveVideoUrl() {}
 
     function saveVitals() {
       state.gym = state.gym || {};
