@@ -783,14 +783,9 @@
               <button type="button" onclick="signUpWithFirebasePassword()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Create Account</button>
             </div>
           </div>
-
-          <div id="firebase-signed-in-ui" class="hidden flex-wrap items-center justify-between gap-2">
-            <span id="firebase-user-email" class="text-[11px] font-semibold truncate"></span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="syncPullFromFirebase()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull</button>
-              <button type="button" onclick="syncPushToFirebase()" class="accent-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold">Push</button>
-              <button type="button" onclick="signOutFirebase()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-500 border border-[var(--glass-border)]">Sign Out</button>
-            </div>
+          <div id="firebase-signed-in-ui" class="hidden items-center justify-between gap-2 pt-1">
+            <span id="firebase-user-email" class="text-xs font-semibold truncate"></span>
+            <button type="button" onclick="signOutFirebase()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--glass-border)] hover:text-rose-500">Sign Out</button>
           </div>
         </div>
 
@@ -824,8 +819,9 @@
           <input id="gsheet-url-input" type="url" placeholder="Apps Script Web App URL (https://script.google.com/.../exec)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <input id="gsheet-token-input" type="password" placeholder="Secret token (optional)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <div class="flex items-center gap-2">
-            <button type="button" onclick="syncToGoogleSheet('full_monthly')" class="accent-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold">Sync Full Planner</button>
-            <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Sync Wealth</button>
+            <button type="button" onclick="syncToGoogleSheet('full_monthly')" class="accent-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold">Push Full</button>
+            <button type="button" onclick="pullFromGoogleSheet('full_monthly')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull</button>
+            <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Push Wealth</button>
           </div>
         </div>
 
@@ -4582,18 +4578,64 @@
       const sheets = type === 'wealth' ? buildWealthSheetsAoa() : buildFullMonthlySheetsAoa();
       try {
         if (statusEl) statusEl.textContent = 'Syncing to Google Sheet…';
-        await fetch(url, {
+        const resp = await fetch(url, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ type, token, sheets }),
         });
+        const data = await resp.json();
+        if (!data || !data.ok) {
+          throw new Error(data?.error || 'Apps Script returned an error');
+        }
         const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (statusEl) statusEl.textContent = `Last pushed (${type}) at ${stamp}`;
-        showToast(`Sent ${type === 'wealth' ? 'Wealth 360' : 'Full Planner'} to Google Sheet`);
+        if (statusEl) statusEl.textContent = `Synced ${data.updatedSheets?.length || 0} tabs at ${stamp}`;
+        showToast(`Synced ${data.updatedSheets?.length || 0} tabs to Google Sheet`);
       } catch (err) {
-        if (statusEl) statusEl.textContent = 'Sync failed — check URL';
-        showToast('Could not reach Apps Script URL');
+        if (statusEl) statusEl.textContent = `Sync failed: ${err.message || 'Check URL & deployment'}`;
+        showToast(`Sheet sync failed: ${err.message || 'Check URL'}`);
+      }
+    }
+
+    async function pullFromGoogleSheet(type = 'full_monthly') {
+      const url = (state.gsheetUrl || document.getElementById('gsheet-url-input')?.value || '').trim();
+      const token = (state.gsheetToken || document.getElementById('gsheet-token-input')?.value || '').trim();
+      const statusEl = document.getElementById('gsheet-status-text');
+      if (!url) {
+        openSettingsDrawer();
+        return showToast('Paste your Apps Script Web App URL in Settings');
+      }
+      try {
+        if (statusEl) statusEl.textContent = 'Pulling from Google Sheet…';
+        const qs = new URLSearchParams({ type, token });
+        const resp = await fetch(`${url}?${qs.toString()}`);
+        const data = await resp.json();
+        if (!data || !data.ok || !data.sheets) {
+          throw new Error(data?.error || 'Could not read sheets');
+        }
+        const s = data.sheets;
+        const w = ensureWealth360();
+        const rowsToObjects = (rows) => {
+          if (!Array.isArray(rows) || rows.length < 2) return [];
+          const headers = rows[0].map((h) => String(h || '').trim());
+          return rows.slice(1).filter((r) => r.some((c) => c !== '' && c !== null)).map((r) => {
+            const obj = {};
+            headers.forEach((h, i) => { obj[h] = r[i] ?? ''; });
+            return obj;
+          });
+        };
+
+        if (s.Accounts) w.accounts = rowsToObjects(s.Accounts).map((r, i) => ({ id: `wa_gs_${i}`, name: r['Account Name'] || 'Account', type: r.Type || 'Savings Bank', institution: r.Institution || '', balance: Number(r['Balance (INR)']) || 0, updatedAt: r['Last Updated'] || toIsoDate(new Date()), notes: r.Notes || '' }));
+        if (s.Spends) w.spends = rowsToObjects(s.Spends).map((r, i) => ({ id: `wsp_gs_${i}`, date: r.Date || toIsoDate(new Date()), desc: r.Description || 'Spend', category: r.Category || 'Other', amount: Number(r['Amount (INR)']) || 0, method: r.Method || r['Payment Method'] || 'UPI', notes: r.Notes || '' }));
+        if (s.Bills) w.bills = rowsToObjects(s.Bills).map((r, i) => ({ id: `wb_gs_${i}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay'] || 'No' }));
+
+        saveState();
+        renderAll();
+        const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (statusEl) statusEl.textContent = `Pulled latest data at ${stamp}`;
+        showToast('Pulled updates from Google Sheet');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Pull failed: ${err.message || 'Check URL'}`;
+        showToast(`Sheet pull failed: ${err.message || 'Check URL'}`);
       }
     }
 
