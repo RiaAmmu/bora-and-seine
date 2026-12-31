@@ -836,18 +836,17 @@
         <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-sm font-bold flex items-center gap-1.5"><span>📊</span><span>Google Sheets &amp; Full Export</span></p>
-              <p id="gsheet-status-text" class="text-[11px] text-muted">Full Planner Monthly Export</p>
+              <p class="text-sm font-bold flex items-center gap-1.5"><span>📊</span><span>Google Sheets Two-Way Sync</span></p>
+              <p id="gsheet-status-text" class="text-[11px] text-muted">Sync Wellness &amp; Wealth sheets separately</p>
             </div>
-            <button type="button" onclick="exportFullMonthlyXlsx()" class="money-save-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold">📤 Full .xlsx</button>
           </div>
           <input id="gsheet-url-input" type="url" placeholder="Apps Script Web App URL (https://script.google.com/.../exec)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <input id="gsheet-token-input" type="password" placeholder="Secret token (optional)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="syncToGoogleSheet('full_monthly')" class="accent-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold">Push Full</button>
-            <button type="button" onclick="syncWellnessDailyLog()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Push Wellness</button>
-            <button type="button" onclick="pullFromGoogleSheet('full_monthly')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull</button>
-            <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Push Wealth</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="syncWellnessDailyLog()" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Push Wellness</button>
+            <button type="button" onclick="pullFromGoogleSheet('habits_daily_log')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull Wellness</button>
+            <button type="button" onclick="syncToGoogleSheet('wealth')" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Push Wealth</button>
+            <button type="button" onclick="pullFromGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull Wealth</button>
           </div>
         </div>
 
@@ -4915,7 +4914,6 @@
           throw new Error(data?.error || 'Could not read sheets');
         }
         const s = data.sheets;
-        const w = ensureWealth360();
         const rowsToObjects = (rows) => {
           if (!Array.isArray(rows) || rows.length < 2) return [];
           const headers = rows[0].map((h) => String(h || '').trim());
@@ -4926,15 +4924,79 @@
           });
         };
 
-        if (s.Accounts) w.accounts = rowsToObjects(s.Accounts).map((r, i) => ({ id: `wa_gs_${i}`, name: r['Account Name'] || 'Account', type: r.Type || 'Savings Bank', institution: r.Institution || '', balance: Number(r['Balance (INR)']) || 0, updatedAt: r['Last Updated'] || toIsoDate(new Date()), notes: r.Notes || '' }));
-        if (s.Spends) w.spends = rowsToObjects(s.Spends).map((r, i) => ({ id: `wsp_gs_${i}`, date: r.Date || toIsoDate(new Date()), desc: r.Description || 'Spend', category: r.Category || 'Other', amount: Number(r['Amount (INR)']) || 0, method: r.Method || r['Payment Method'] || 'UPI', notes: r.Notes || '' }));
-        if (s.Bills) w.bills = rowsToObjects(s.Bills).map((r, i) => ({ id: `wb_gs_${i}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay'] || 'No' }));
+        if (type === 'habits' || type === 'habits_daily_log') {
+          const setupRows = s['Habits & Setup'] ? rowsToObjects(s['Habits & Setup']) : [];
+          if (setupRows.length) {
+            const existingMap = new Map((state.habits || []).map((h) => [String(h.name || '').trim().toLowerCase(), h]));
+            setupRows.forEach((r, i) => {
+              const name = String(r['Habit Name'] || '').trim();
+              if (!name) return;
+              const key = name.toLowerCase();
+              if (!existingMap.has(key)) {
+                state.habits.push({ id: `h_gs_${i}_${Date.now()}`, name, days: [false, false, false, false, false, false, false], log: {} });
+                existingMap.set(key, state.habits[state.habits.length - 1]);
+              }
+            });
+          }
+
+          const dailyRows = s['Daily Log'] ? rowsToObjects(s['Daily Log']) : [];
+          if (dailyRows.length) {
+            const pt = ensurePeriodTracker();
+            const sleepByDate = new Map((state.trackers?.sleepLogs || []).map((sl) => [sl.date, sl]));
+            const qualityReverse = { Great: 'Restful', Good: 'Good', Fair: 'Light', Poor: 'Groggy' };
+            const todayIso = toIsoDate(new Date());
+
+            dailyRows.forEach((r, i) => {
+              const rawDate = r.Date;
+              if (!rawDate) return;
+              const dObj = new Date(rawDate);
+              const iso = Number.isNaN(dObj.getTime()) ? String(rawDate).trim().slice(0, 10) : toIsoDate(dObj);
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+
+              const sleepHrs = Number(r['Sleep Hours']) || 0;
+              const sleepQual = qualityReverse[String(r['Sleep Quality'] || '').trim()] || String(r['Sleep Quality'] || '').trim() || 'Good';
+              if (sleepHrs > 0) {
+                sleepByDate.set(iso, { id: `sl_gs_${iso}_${i}`, date: iso, hours: sleepHrs, quality: sleepQual });
+              }
+
+              const periodVal = String(r['Period Cycle'] || '').trim().toLowerCase();
+              const [y, m, d] = iso.split('-').map(Number);
+              if (['spotting', 'light', 'medium', 'heavy'].includes(periodVal)) {
+                pt.entries[`${y}-${m}-${d}`] = periodVal;
+              }
+
+              if (iso === todayIso && Number(r['Water Intake (L)']) > 0) {
+                const goalGlasses = Math.max(1, Number(state.trackers?.hydrationGoal) || 8);
+                state.trackers.hydrationGlasses = Math.min(30, Math.round((Number(r['Water Intake (L)']) / 2.5) * goalGlasses));
+              }
+
+              const isTrue = (v) => v === true || String(v).toLowerCase() === 'true' || String(v).toLowerCase() === 'yes';
+              (state.habits || []).forEach((h) => {
+                h.log = h.log || {};
+                if (/exercise|workout|gym|move/i.test(h.name || '') && isTrue(r['Do Exercise'])) h.log[iso] = true;
+                if (/wake|6\s*am|morning/i.test(h.name || '') && isTrue(r['Wake Up by 6am'])) h.log[iso] = true;
+                if (/hydrat|water/i.test(h.name || '') && isTrue(r['Hydration Goal'])) h.log[iso] = true;
+              });
+            });
+
+            state.trackers.sleepLogs = Array.from(sleepByDate.values()).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          }
+        } else {
+          const w = ensureWealth360();
+          if (s.Accounts) w.accounts = rowsToObjects(s.Accounts).map((r, i) => ({ id: `wa_gs_${i}`, name: r['Account Name'] || 'Account', type: r.Type || 'Savings Bank', institution: r.Institution || '', balance: Number(r['Balance (INR)']) || 0, updatedAt: r['Last Updated'] || toIsoDate(new Date()), notes: r.Notes || '' }));
+          if (s['Credit Cards']) w.creditCards = rowsToObjects(s['Credit Cards']).map((r, i) => ({ id: `wc_gs_${i}`, name: r['Card Name'] || 'Card', issuer: r.Issuer || '', limit: Number(r['Credit Limit (INR)']) || 0, balance: Number(r['Current Balance (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Active' }));
+          if (s.Investments) w.investments = rowsToObjects(s.Investments).map((r, i) => ({ id: `wi_gs_${i}`, name: r['Asset / Holding'] || 'Asset', assetClass: r['Asset Class'] || 'Mutual Fund', platform: r.Platform || '', invested: Number(r['Invested Amount (INR)']) || 0, currentValue: Number(r['Current Value (INR)']) || 0, notes: r.Notes || '' }));
+          if (s.Savings) w.savings = rowsToObjects(s.Savings).map((r, i) => ({ id: `ws_gs_${i}`, goal: r['Goal Name'] || r.Goal || 'Goal', target: Number(r['Target Amount (INR)']) || 0, saved: Number(r['Saved So Far (INR)']) || 0, targetDate: r['Target Date'] || '', account: r['Linked Account'] || '' }));
+          if (s.Income) w.income = rowsToObjects(s.Income).map((r, i) => ({ id: `win_gs_${i}`, date: r.Date || toIsoDate(new Date()), source: r['Source / Description'] || r.Source || 'Income', category: r.Category || 'Salary', amount: Number(r['Amount (INR)']) || 0, account: r.Account || '', recurring: r['Recurring?'] || r.Recurring || 'No' }));
+          if (s.Spends) w.spends = rowsToObjects(s.Spends).map((r, i) => ({ id: `wsp_gs_${i}`, date: r.Date || toIsoDate(new Date()), desc: r.Description || 'Spend', category: r.Category || 'Other', amount: Number(r['Amount (INR)']) || 0, method: r.Method || r['Payment Method'] || 'UPI', notes: r.Notes || '' }));
+          if (s.Bills) w.bills = rowsToObjects(s.Bills).map((r, i) => ({ id: `wb_gs_${i}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay?'] || r['Auto-Pay'] || 'No' }));
+        }
 
         saveState();
         renderAll();
         const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (statusEl) statusEl.textContent = `Pulled latest data at ${stamp}`;
-        showToast('Pulled updates from Google Sheet');
+        if (statusEl) statusEl.textContent = `Pulled latest ${type === 'habits_daily_log' ? 'Wellness' : 'Wealth'} data at ${stamp}`;
+        showToast(`Pulled updates from ${type === 'habits_daily_log' ? 'Wellness' : 'Wealth'} Sheet`);
       } catch (err) {
         if (statusEl) statusEl.textContent = `Pull failed: ${err.message || 'Check URL'}`;
         showToast(`Sheet pull failed: ${err.message || 'Check URL'}`);
@@ -4962,13 +5024,13 @@
         if (inv) w.investments = inv.map((r, i) => ({ id: `wi_imp_${i}_${Date.now()}`, name: r['Asset / Holding'] || 'Asset', assetClass: r['Asset Class'] || 'Mutual Fund', platform: r.Platform || '', invested: Number(r['Invested Amount (INR)']) || 0, currentValue: Number(r['Current Value (INR)']) || 0, notes: r.Notes || '' }));
 
         const sav = getRows('Savings');
-        if (sav) w.savings = sav.map((r, i) => ({ id: `ws_imp_${i}_${Date.now()}`, goal: r.Goal || 'Goal', target: Number(r['Target Amount (INR)']) || 0, saved: Number(r['Saved So Far (INR)']) || 0, targetDate: r['Target Date'] || '', account: r['Linked Account'] || '' }));
+        if (sav) w.savings = sav.map((r, i) => ({ id: `ws_imp_${i}_${Date.now()}`, goal: r['Goal Name'] || r.Goal || 'Goal', target: Number(r['Target Amount (INR)']) || 0, saved: Number(r['Saved So Far (INR)']) || 0, targetDate: r['Target Date'] || '', account: r['Linked Account'] || '' }));
 
         const inc = getRows('Income');
-        if (inc) w.income = inc.map((r, i) => ({ id: `win_imp_${i}_${Date.now()}`, date: r.Date || toIsoDate(new Date()), source: r.Source || 'Income', category: r.Category || 'Salary', amount: Number(r['Amount (INR)']) || 0, account: r.Account || '', recurring: r.Recurring || 'No' }));
+        if (inc) w.income = inc.map((r, i) => ({ id: `win_imp_${i}_${Date.now()}`, date: r.Date || toIsoDate(new Date()), source: r['Source / Description'] || r.Source || 'Income', category: r.Category || 'Salary', amount: Number(r['Amount (INR)']) || 0, account: r.Account || '', recurring: r['Recurring?'] || r.Recurring || 'No' }));
 
         const bills = getRows('Bills');
-        if (bills) w.bills = bills.map((r, i) => ({ id: `wb_imp_${i}_${Date.now()}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay'] || 'No' }));
+        if (bills) w.bills = bills.map((r, i) => ({ id: `wb_imp_${i}_${Date.now()}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay?'] || r['Auto-Pay'] || 'No' }));
 
         const sp = getRows('Spends');
         if (sp) w.spends = sp.map((r, i) => ({ id: `wsp_imp_${i}_${Date.now()}`, date: r.Date || toIsoDate(new Date()), desc: r.Description || 'Spend', category: r.Category || 'Other', amount: Number(r['Amount (INR)']) || 0, method: r['Payment Method'] || 'UPI', notes: r.Notes || '' }));
