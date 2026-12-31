@@ -4914,22 +4914,56 @@
           throw new Error(data?.error || 'Could not read sheets');
         }
         const s = data.sheets;
-        const rowsToObjects = (rows) => {
+        const rowsToObjects = (rows, headerHints = []) => {
           if (!Array.isArray(rows) || rows.length < 2) return [];
-          const headers = rows[0].map((h) => String(h || '').trim());
-          return rows.slice(1).filter((r) => r.some((c) => c !== '' && c !== null)).map((r) => {
-            const obj = {};
-            headers.forEach((h, i) => { obj[h] = r[i] ?? ''; });
-            return obj;
-          });
+          // Find the real header row (skips title/subtitle banner rows at the top)
+          let headerIdx = 0;
+          if (headerHints.length) {
+            const found = rows.findIndex((r) => {
+              const joined = r.map((c) => String(c || '').trim().toLowerCase()).join(' | ');
+              return headerHints.some((hint) => joined.includes(hint.toLowerCase()));
+            });
+            if (found >= 0) headerIdx = found;
+          }
+          const headers = rows[headerIdx].map((h) => String(h || '').trim());
+          return rows.slice(headerIdx + 1)
+            .filter((r) => {
+              const nonEmpty = r.some((c) => c !== '' && c !== null && c !== undefined);
+              if (!nonEmpty) return false;
+              const firstCell = String(r[0] || '').trim().toLowerCase();
+              return !firstCell.startsWith('total ');
+            })
+            .map((r) => {
+              const obj = {};
+              headers.forEach((h, i) => { if (h) obj[h] = r[i] ?? ''; });
+              return obj;
+            });
+        };
+
+        const pick = (row, keys, fallback = '') => {
+          for (const k of keys) {
+            if (row[k] !== undefined && row[k] !== '') return row[k];
+          }
+          const lowerKeys = Object.keys(row);
+          for (const k of keys) {
+            const kl = k.toLowerCase();
+            const match = lowerKeys.find((rk) => rk.toLowerCase().includes(kl));
+            if (match && row[match] !== undefined && row[match] !== '') return row[match];
+          }
+          return fallback;
+        };
+        const toNum = (v) => {
+          if (typeof v === 'number') return v;
+          const cleaned = String(v || '').replace(/[₹,\s]/g, '');
+          return Number(cleaned) || 0;
         };
 
         if (type === 'habits' || type === 'habits_daily_log') {
-          const setupRows = s['Habits & Setup'] ? rowsToObjects(s['Habits & Setup']) : [];
+          const setupRows = s['Habits & Setup'] ? rowsToObjects(s['Habits & Setup'], ['habit name']) : [];
           if (setupRows.length) {
             const existingMap = new Map((state.habits || []).map((h) => [String(h.name || '').trim().toLowerCase(), h]));
             setupRows.forEach((r, i) => {
-              const name = String(r['Habit Name'] || '').trim();
+              const name = String(pick(r, ['Habit Name'])).trim();
               if (!name) return;
               const key = name.toLowerCase();
               if (!existingMap.has(key)) {
@@ -4939,7 +4973,7 @@
             });
           }
 
-          const dailyRows = s['Daily Log'] ? rowsToObjects(s['Daily Log']) : [];
+          const dailyRows = s['Daily Log'] ? rowsToObjects(s['Daily Log'], ['do exercise', 'sleep hours']) : [];
           if (dailyRows.length) {
             const pt = ensurePeriodTracker();
             const sleepByDate = new Map((state.trackers?.sleepLogs || []).map((sl) => [sl.date, sl]));
@@ -4947,35 +4981,37 @@
             const todayIso = toIsoDate(new Date());
 
             dailyRows.forEach((r, i) => {
-              const rawDate = r.Date;
+              const rawDate = pick(r, ['Date']);
               if (!rawDate) return;
               const dObj = new Date(rawDate);
               const iso = Number.isNaN(dObj.getTime()) ? String(rawDate).trim().slice(0, 10) : toIsoDate(dObj);
               if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
 
-              const sleepHrs = Number(r['Sleep Hours']) || 0;
-              const sleepQual = qualityReverse[String(r['Sleep Quality'] || '').trim()] || String(r['Sleep Quality'] || '').trim() || 'Good';
+              const sleepHrs = toNum(pick(r, ['Sleep Hours']));
+              const rawQual = String(pick(r, ['Sleep Quality'])).trim();
+              const sleepQual = qualityReverse[rawQual] || rawQual || 'Good';
               if (sleepHrs > 0) {
                 sleepByDate.set(iso, { id: `sl_gs_${iso}_${i}`, date: iso, hours: sleepHrs, quality: sleepQual });
               }
 
-              const periodVal = String(r['Period Cycle'] || '').trim().toLowerCase();
+              const periodVal = String(pick(r, ['Period Cycle'])).trim().toLowerCase();
               const [y, m, d] = iso.split('-').map(Number);
               if (['spotting', 'light', 'medium', 'heavy'].includes(periodVal)) {
                 pt.entries[`${y}-${m}-${d}`] = periodVal;
               }
 
-              if (iso === todayIso && Number(r['Water Intake (L)']) > 0) {
+              const waterL = toNum(pick(r, ['Water Intake']));
+              if (iso === todayIso && waterL > 0) {
                 const goalGlasses = Math.max(1, Number(state.trackers?.hydrationGoal) || 8);
-                state.trackers.hydrationGlasses = Math.min(30, Math.round((Number(r['Water Intake (L)']) / 2.5) * goalGlasses));
+                state.trackers.hydrationGlasses = Math.min(30, Math.round((waterL / 2.5) * goalGlasses));
               }
 
               const isTrue = (v) => v === true || String(v).toLowerCase() === 'true' || String(v).toLowerCase() === 'yes';
               (state.habits || []).forEach((h) => {
                 h.log = h.log || {};
-                if (/exercise|workout|gym|move/i.test(h.name || '') && isTrue(r['Do Exercise'])) h.log[iso] = true;
-                if (/wake|6\s*am|morning/i.test(h.name || '') && isTrue(r['Wake Up by 6am'])) h.log[iso] = true;
-                if (/hydrat|water/i.test(h.name || '') && isTrue(r['Hydration Goal'])) h.log[iso] = true;
+                if (/exercise|workout|gym|move/i.test(h.name || '') && isTrue(pick(r, ['Do Exercise']))) h.log[iso] = true;
+                if (/wake|6\s*am|morning/i.test(h.name || '') && isTrue(pick(r, ['Wake Up by 6am']))) h.log[iso] = true;
+                if (/hydrat|water/i.test(h.name || '') && isTrue(pick(r, ['Hydration Goal']))) h.log[iso] = true;
               });
             });
 
@@ -4983,13 +5019,13 @@
           }
         } else {
           const w = ensureWealth360();
-          if (s.Accounts) w.accounts = rowsToObjects(s.Accounts).map((r, i) => ({ id: `wa_gs_${i}`, name: r['Account Name'] || 'Account', type: r.Type || 'Savings Bank', institution: r.Institution || '', balance: Number(r['Balance (INR)']) || 0, updatedAt: r['Last Updated'] || toIsoDate(new Date()), notes: r.Notes || '' }));
-          if (s['Credit Cards']) w.creditCards = rowsToObjects(s['Credit Cards']).map((r, i) => ({ id: `wc_gs_${i}`, name: r['Card Name'] || 'Card', issuer: r.Issuer || '', limit: Number(r['Credit Limit (INR)']) || 0, balance: Number(r['Current Balance (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Active' }));
-          if (s.Investments) w.investments = rowsToObjects(s.Investments).map((r, i) => ({ id: `wi_gs_${i}`, name: r['Asset / Holding'] || 'Asset', assetClass: r['Asset Class'] || 'Mutual Fund', platform: r.Platform || '', invested: Number(r['Invested Amount (INR)']) || 0, currentValue: Number(r['Current Value (INR)']) || 0, notes: r.Notes || '' }));
-          if (s.Savings) w.savings = rowsToObjects(s.Savings).map((r, i) => ({ id: `ws_gs_${i}`, goal: r['Goal Name'] || r.Goal || 'Goal', target: Number(r['Target Amount (INR)']) || 0, saved: Number(r['Saved So Far (INR)']) || 0, targetDate: r['Target Date'] || '', account: r['Linked Account'] || '' }));
-          if (s.Income) w.income = rowsToObjects(s.Income).map((r, i) => ({ id: `win_gs_${i}`, date: r.Date || toIsoDate(new Date()), source: r['Source / Description'] || r.Source || 'Income', category: r.Category || 'Salary', amount: Number(r['Amount (INR)']) || 0, account: r.Account || '', recurring: r['Recurring?'] || r.Recurring || 'No' }));
-          if (s.Spends) w.spends = rowsToObjects(s.Spends).map((r, i) => ({ id: `wsp_gs_${i}`, date: r.Date || toIsoDate(new Date()), desc: r.Description || 'Spend', category: r.Category || 'Other', amount: Number(r['Amount (INR)']) || 0, method: r.Method || r['Payment Method'] || 'UPI', notes: r.Notes || '' }));
-          if (s.Bills) w.bills = rowsToObjects(s.Bills).map((r, i) => ({ id: `wb_gs_${i}`, name: r['Bill Name'] || 'Bill', category: r.Category || 'Fixed', amount: Number(r['Amount (INR)']) || 0, dueDate: r['Due Date'] || '', status: r.Status || 'Due', autoPay: r['Auto-Pay?'] || r['Auto-Pay'] || 'No' }));
+          if (s.Accounts) w.accounts = rowsToObjects(s.Accounts, ['account name', 'institution']).map((r, i) => ({ id: `wa_gs_${i}`, name: pick(r, ['Account Name'], 'Account'), type: pick(r, ['Type'], 'Savings Bank'), institution: pick(r, ['Institution'], ''), balance: toNum(pick(r, ['Balance'])), updatedAt: String(pick(r, ['Last Updated'], toIsoDate(new Date()))).slice(0, 10), notes: pick(r, ['Notes'], '') }));
+          if (s['Credit Cards']) w.creditCards = rowsToObjects(s['Credit Cards'], ['card name', 'issuer']).map((r, i) => ({ id: `wc_gs_${i}`, name: pick(r, ['Card Name'], 'Card'), issuer: pick(r, ['Issuer'], ''), limit: toNum(pick(r, ['Credit Limit'])), balance: toNum(pick(r, ['Current Balance'])), dueDate: String(pick(r, ['Due Date'], '')).slice(0, 10), status: pick(r, ['Status'], 'Active') }));
+          if (s.Investments) w.investments = rowsToObjects(s.Investments, ['asset / holding', 'asset class']).map((r, i) => ({ id: `wi_gs_${i}`, name: pick(r, ['Asset / Holding', 'Asset'], 'Asset'), assetClass: pick(r, ['Asset Class'], 'Mutual Fund'), platform: pick(r, ['Platform'], ''), invested: toNum(pick(r, ['Invested Amount', 'Invested'])), currentValue: toNum(pick(r, ['Current Value', 'Current'])), notes: pick(r, ['Notes'], '') }));
+          if (s.Savings) w.savings = rowsToObjects(s.Savings, ['goal name', 'target amount']).map((r, i) => ({ id: `ws_gs_${i}`, goal: pick(r, ['Goal Name', 'Goal'], 'Goal'), target: toNum(pick(r, ['Target Amount', 'Target'])), saved: toNum(pick(r, ['Saved So Far', 'Saved'])), targetDate: String(pick(r, ['Target Date'], '')).slice(0, 10), account: pick(r, ['Linked Account', 'Account'], '') }));
+          if (s.Income) w.income = rowsToObjects(s.Income, ['source / description', 'source']).map((r, i) => ({ id: `win_gs_${i}`, date: String(pick(r, ['Date'], toIsoDate(new Date()))).slice(0, 10), source: pick(r, ['Source / Description', 'Source'], 'Income'), category: pick(r, ['Category'], 'Salary'), amount: toNum(pick(r, ['Amount'])), account: pick(r, ['Account'], ''), recurring: pick(r, ['Recurring?', 'Recurring'], 'No') }));
+          if (s.Spends) w.spends = rowsToObjects(s.Spends, ['description', 'payment method']).map((r, i) => ({ id: `wsp_gs_${i}`, date: String(pick(r, ['Date'], toIsoDate(new Date()))).slice(0, 10), desc: pick(r, ['Description'], 'Spend'), category: pick(r, ['Category'], 'Other'), amount: toNum(pick(r, ['Amount'])), method: pick(r, ['Payment Method', 'Method'], 'UPI'), notes: pick(r, ['Notes'], '') }));
+          if (s.Bills) w.bills = rowsToObjects(s.Bills, ['bill name', 'due date']).map((r, i) => ({ id: `wb_gs_${i}`, name: pick(r, ['Bill Name'], 'Bill'), category: pick(r, ['Category'], 'Fixed'), amount: toNum(pick(r, ['Amount'])), dueDate: String(pick(r, ['Due Date'], '')).slice(0, 10), status: pick(r, ['Status'], 'Due'), autoPay: pick(r, ['Auto-Pay?', 'Auto-Pay'], 'No') }));
         }
 
         saveState();
