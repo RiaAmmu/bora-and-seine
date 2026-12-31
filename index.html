@@ -748,6 +748,117 @@
         }
       }
     }
+
+    /* ======================================================
+       FESTIVAL & BIRTHDAY AMBIENT LAYERS + FULL-SCREEN WISHES
+    ====================================================== */
+    #festival-ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .fest-particle {
+      position: fixed;
+      top: -40px;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    @keyframes festFall {
+      0% { transform: translateY(-40px) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.95; }
+      90% { opacity: 0.85; }
+      100% { transform: translateY(108vh) translateX(28px) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes festFloatUp {
+      0% { transform: translateY(108vh) translateX(0) scale(0.9); opacity: 0; }
+      15% { opacity: 0.9; }
+      85% { opacity: 0.85; }
+      100% { transform: translateY(-10vh) translateX(-18px) scale(1.08); opacity: 0; }
+    }
+
+    @keyframes santaGlide {
+      0% { transform: translateX(-260px) translateY(0); opacity: 0; }
+      6% { opacity: 0.95; }
+      50% { transform: translateX(52vw) translateY(-18px); }
+      94% { opacity: 0.95; }
+      100% { transform: translateX(118vw) translateY(6px); opacity: 0; }
+    }
+
+    @keyframes festPulseGlow {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+      50% { transform: scale(1.1); filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.95)); }
+    }
+
+    .fest-santa-sleigh {
+      position: fixed;
+      top: 11%;
+      left: 0;
+      font-size: 2rem;
+      white-space: nowrap;
+      animation: santaGlide 22s linear infinite;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
+    }
+
+    .fest-corner-deco {
+      position: fixed;
+      bottom: 14px;
+      font-size: 2rem;
+      opacity: 0.92;
+      animation: festPulseGlow 3.2s ease-in-out infinite;
+    }
+
+    .fest-corner-left { left: 16px; }
+    .fest-corner-right { right: 16px; }
+
+    #festival-wish-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: rgba(15, 12, 32, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    #festival-wish-modal.is-open { display: flex; }
+
+    .fest-wish-card {
+      position: relative;
+      max-width: 520px;
+      width: 100%;
+      border-radius: 2rem;
+      padding: 2.25rem 1.75rem;
+      text-align: center;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .fest-firework-burst {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.65) 0%, rgba(244, 114, 182, 0.45) 35%, transparent 72%);
+      animation: festBurst 2.4s ease-out infinite;
+    }
+    @keyframes festBurst {
+      0% { transform: scale(0.2); opacity: 0.95; }
+      70% { transform: scale(1.45); opacity: 0.25; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
   </style>
 </head>
 <body data-theme="afternoon">
@@ -760,6 +871,25 @@
     <div class="bokeh" style="width: 220px; height: 220px; bottom: -40px; left: 8%;"></div>
     <div class="bokeh" style="width: 180px; height: 180px; top: 55%; right: 4%;"></div>
     <div class="sparkle-layer" id="sparkle-layer"></div>
+  </div>
+
+  <!-- Festival & Birthday Ambient Overlay (All-day subtle UI decorations) -->
+  <div id="festival-ambient-layer" aria-hidden="true"></div>
+
+  <!-- Full-Screen Festival / Birthday Wishes Popup (Shown once per day) -->
+  <div id="festival-wish-modal" role="dialog" aria-modal="true" aria-labelledby="fest-wish-title" onclick="closeFestivalWishModal()">
+    <div class="fest-wish-card space-y-4" onclick="event.stopPropagation()">
+      <div class="fest-firework-burst" style="top: -28px; left: -24px;"></div>
+      <div class="fest-firework-burst" style="bottom: -32px; right: -28px; animation-delay: 1.1s;"></div>
+      <button type="button" onclick="closeFestivalWishModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-black/10 text-sm font-bold transition" aria-label="Close wishes">✕</button>
+      <div id="fest-wish-emoji" class="text-6xl leading-none select-none">🎉</div>
+      <p id="fest-wish-tag" class="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full accent-soft-bg">Celebration</p>
+      <h2 id="fest-wish-title" class="font-serif text-3xl sm:text-4xl font-bold leading-tight">Happy New Year, Ria!</h2>
+      <p id="fest-wish-message" class="text-sm text-muted leading-relaxed max-w-md mx-auto">Wishing you a calm, joyful, and sparkling year ahead.</p>
+      <div class="pt-2">
+        <button type="button" onclick="closeFestivalWishModal()" class="accent-btn px-6 py-2.5 rounded-2xl text-sm font-semibold shadow-md">Thank you ♡</button>
+      </div>
+    </div>
   </div>
 
   <!-- Custom Uploaded Background & Readability Overlay -->
@@ -853,6 +983,25 @@
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span id="storage-status-badge" class="px-3 py-1 rounded-full accent-soft-bg font-semibold">IndexedDB: Checking…</span>
           <button type="button" onclick="resetAllCustomBackgrounds()" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] hover:text-rose-500 font-semibold transition">Reset All Backgrounds</button>
+        </div>
+
+        <!-- Festival & Birthday Animation Previewer -->
+        <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold flex items-center gap-1.5"><span>🎊</span><span>Festival &amp; Birthday Vibes</span></p>
+              <p class="text-[11px] text-muted">Auto-plays all day on festivals &amp; birthdays. Preview any theme:</p>
+            </div>
+            <button type="button" onclick="clearFestivalPreview()" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-[var(--glass-border)] hover:bg-black/5">Auto</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="previewFestival('newyear')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎆 New Year</button>
+            <button type="button" onclick="previewFestival('christmas')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎄 Christmas</button>
+            <button type="button" onclick="previewFestival('diwali')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🪔 Diwali</button>
+            <button type="button" onclick="previewFestival('holi')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎨 Holi</button>
+            <button type="button" onclick="previewFestival('pongal')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🌾 Sankranti</button>
+            <button type="button" onclick="previewFestival('birthday')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎂 Birthday</button>
+          </div>
         </div>
       </div>
 
@@ -1057,7 +1206,10 @@
           </button>
           <div class="min-w-0">
             <p id="date-text" class="text-xs font-semibold uppercase tracking-wider text-muted">Loading date…</p>
-            <h2 id="greeting-text" class="font-serif text-2xl sm:text-3xl font-bold mt-0.5 truncate">Good Afternoon ♡</h2>
+            <div class="flex flex-wrap items-center gap-2 mt-0.5">
+              <h2 id="greeting-text" class="font-serif text-2xl sm:text-3xl font-bold truncate">Good Afternoon ♡</h2>
+              <span id="festival-header-badge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full accent-soft-bg"></span>
+            </div>
           </div>
         </div>
 
@@ -1253,7 +1405,7 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div id="cal-filter-pills" class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="setCalendarTagFilter('all')" data-cal-filter="all" class="cal-filter-btn accent-btn px-2.5 py-1 rounded-full font-semibold">All</button>
               <button type="button" onclick="setCalendarTagFilter('holiday')" data-cal-filter="holiday" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">🎉 Holiday</button>
               <button type="button" onclick="setCalendarTagFilter('special')" data-cal-filter="special" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">✨ Special Event</button>
@@ -1261,7 +1413,19 @@
               <button type="button" onclick="setCalendarTagFilter('work')" data-cal-filter="work" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">💼 Imp Work</button>
               <button type="button" onclick="setCalendarTagFilter('personal')" data-cal-filter="personal" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">♡ Personal</button>
             </div>
-            <span class="text-muted">Tip: Click any day cell to prefill that date</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleCustomTagForm()" class="px-2.5 py-1 rounded-full border border-dashed border-[var(--glass-border)] hover:bg-black/5 font-semibold">+ Custom Type</button>
+              <span class="text-muted hidden sm:inline">Tip: Click any day cell to prefill that date</span>
+            </div>
+          </div>
+
+          <!-- Inline Custom Event Type Creator -->
+          <div id="custom-tag-form" class="hidden flex-wrap items-center gap-2 p-3 rounded-2xl bg-black/5 border border-[var(--glass-border)] text-xs">
+            <input id="custom-tag-label" type="text" maxlength="24" placeholder="Type name (e.g., Fitness, Birthday, Study)" class="flex-1 min-w-[160px] rounded-xl px-3 py-1.5 text-xs" />
+            <input id="custom-tag-emoji" type="text" maxlength="4" value="🏷️" title="Emoji icon" class="w-12 rounded-xl px-2 py-1.5 text-xs text-center" />
+            <input id="custom-tag-color" type="color" value="#9b5de5" title="Accent color" class="w-9 h-8 rounded-lg cursor-pointer border border-[var(--glass-border)] p-0.5 bg-transparent" />
+            <button type="button" onclick="addCustomCalendarTag()" class="accent-btn px-3 py-1.5 rounded-xl font-semibold">Save Type</button>
+            <button type="button" onclick="toggleCustomTagForm(false)" class="px-2.5 py-1.5 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">Cancel</button>
           </div>
 
           <form onsubmit="addCalendarEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
@@ -2277,6 +2441,91 @@
       personal: { label: 'Personal', emoji: '♡', cls: 'cal-tag-personal' },
     };
 
+    function getAllCalendarTags() {
+      const custom = Array.isArray(state.calendar?.customTags) ? state.calendar.customTags : [];
+      const merged = { ...CAL_TAG_DEFAULTS };
+      custom.forEach((ct) => {
+        if (ct && ct.key) merged[ct.key] = ct;
+      });
+      return merged;
+    }
+
+    function toggleCustomTagForm(forceState) {
+      const form = document.getElementById('custom-tag-form');
+      if (!form) return;
+      const show = typeof forceState === 'boolean' ? forceState : form.classList.contains('hidden');
+      form.classList.toggle('hidden', !show);
+      form.classList.toggle('flex', show);
+      if (show) document.getElementById('custom-tag-label')?.focus();
+    }
+
+    function addCustomCalendarTag() {
+      const labelEl = document.getElementById('custom-tag-label');
+      const emojiEl = document.getElementById('custom-tag-emoji');
+      const colorEl = document.getElementById('custom-tag-color');
+      const label = (labelEl?.value || '').trim();
+      if (!label) return showToast('Enter a name for the custom event type');
+      const emoji = (emojiEl?.value || '').trim() || '🏷️';
+      const color = colorEl?.value || '#9b5de5';
+      const key = `custom_${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${Date.now().toString(36).slice(-3)}`;
+
+      if (!state.calendar) state.calendar = { mode: 'week', anchorDate: toIsoDate(new Date()), events: [], customTags: [] };
+      if (!Array.isArray(state.calendar.customTags)) state.calendar.customTags = [];
+      state.calendar.customTags.push({ key, label, emoji, color });
+
+      if (labelEl) labelEl.value = '';
+      toggleCustomTagForm(false);
+      saveState();
+      renderCalendarTagUI();
+      const selectEl = document.getElementById('cal-tag');
+      if (selectEl) { selectEl.value = key; syncEmojiWithTag(key); }
+      showToast(`Added "${emoji} ${label}" event type`);
+    }
+
+    function deleteCustomCalendarTag(key, evt) {
+      evt?.stopPropagation();
+      if (!Array.isArray(state.calendar?.customTags)) return;
+      state.calendar.customTags = state.calendar.customTags.filter((ct) => ct.key !== key);
+      if (calendarTagFilter === key) calendarTagFilter = 'all';
+      saveState();
+      renderCalendarTagUI();
+      renderCalendar();
+      showToast('Custom event type removed');
+    }
+
+    function renderCalendarTagUI() {
+      const allTags = getAllCalendarTags();
+      const customTags = Array.isArray(state.calendar?.customTags) ? state.calendar.customTags : [];
+
+      const pillsEl = document.getElementById('cal-filter-pills');
+      if (pillsEl) {
+        const defaultKeys = ['holiday', 'special', 'leave', 'work', 'personal'];
+        const allBtn = `<button type="button" onclick="setCalendarTagFilter('all')" data-cal-filter="all" class="cal-filter-btn ${calendarTagFilter === 'all' ? 'accent-btn' : 'border border-[var(--glass-border)]'} px-2.5 py-1 rounded-full font-semibold">All</button>`;
+        const defBtns = defaultKeys.map((k) => {
+          const t = allTags[k];
+          const active = calendarTagFilter === k;
+          return `<button type="button" onclick="setCalendarTagFilter('${k}')" data-cal-filter="${k}" class="cal-filter-btn ${active ? 'accent-btn font-semibold' : 'border border-[var(--glass-border)] font-medium'} px-2.5 py-1 rounded-full">${escapeHtml(t.emoji)} ${escapeHtml(t.label)}</button>`;
+        }).join('');
+        const custBtns = customTags.map((ct) => {
+          const active = calendarTagFilter === ct.key;
+          return `<span class="inline-flex items-center gap-1 rounded-full ${active ? 'accent-btn font-semibold' : 'border border-[var(--glass-border)] font-medium'} pl-2.5 pr-1.5 py-1">
+            <button type="button" onclick="setCalendarTagFilter('${ct.key}')" data-cal-filter="${ct.key}" class="cal-filter-btn">${escapeHtml(ct.emoji)} ${escapeHtml(ct.label)}</button>
+            <button type="button" onclick="deleteCustomCalendarTag('${ct.key}', event)" title="Remove custom type" class="opacity-60 hover:opacity-100 text-[10px] leading-none">✕</button>
+          </span>`;
+        }).join('');
+        pillsEl.innerHTML = allBtn + defBtns + custBtns;
+      }
+
+      const selectEl = document.getElementById('cal-tag');
+      if (selectEl) {
+        const prev = selectEl.value;
+        selectEl.innerHTML = Object.entries(allTags).map(([k, t]) =>
+          `<option value="${escapeHtml(k)}">${escapeHtml(t.emoji)} ${escapeHtml(t.label)}</option>`
+        ).join('');
+        if (allTags[prev]) selectEl.value = prev;
+      }
+    }
+
     function toIsoDate(d) {
       const date = d instanceof Date ? d : new Date(d);
       if (Number.isNaN(date.getTime())) return new Date().toISOString().slice(0, 10);
@@ -3035,6 +3284,63 @@
               cta: 'View Stock',
             });
           }
+
+          // Interactive Event & Occasion Alerts (Today + Next 7 Days)
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          const calEvents = Array.isArray(state.calendar?.events) ? state.calendar.events : [];
+          const occasionToday = calEvents.filter((e) => e.date === todayIso);
+          occasionToday.forEach((ev) => {
+            const isSpecial = ev.tag === 'holiday' || ev.tag === 'special';
+            const timeLabel = ev.hour === 'all-day' ? 'all day' : `at ${formatExactTime(ev.time || `${ev.hour}:00`)}`;
+            reminders.push({
+              icon: ev.emoji || (isSpecial ? '🎉' : '📅'),
+              msg: isSpecial
+                ? `Yay, today is ${ev.title}! Wishing you the happiest, coziest time celebrating ♡`
+                : `Heads up, Ria! "${ev.title}" is happening today (${timeLabel}). I'm rooting for you!`,
+              action: "switchView('calendar')",
+              cta: 'Open Calendar',
+            });
+          });
+
+          const upcomingEvents = calEvents
+            .filter((e) => e.date && e.date > todayIso)
+            .map((e) => ({ ev: e, daysAway: Math.round((parseIsoDate(e.date) - todayStart) / 86400000) }))
+            .filter((x) => x.daysAway >= 1 && x.daysAway <= 7)
+            .sort((a, b) => a.daysAway - b.daysAway)
+            .slice(0, 2);
+
+          upcomingEvents.forEach(({ ev, daysAway }) => {
+            const when = daysAway === 1 ? 'tomorrow' : `in ${daysAway} days`;
+            const isSpecial = ev.tag === 'holiday' || ev.tag === 'special';
+            reminders.push({
+              icon: ev.emoji || (isSpecial ? '✨' : '🗓️'),
+              msg: isSpecial
+                ? `Something lovely is coming up! "${ev.title}" is ${when} — get excited ♡`
+                : `Gentle reminder: "${ev.title}" is coming up ${when}. You've got plenty of time to prep calmly.`,
+              action: "switchView('calendar')",
+              cta: 'View Date',
+            });
+          });
+
+          // Upcoming Bills Due Soon (Today or Next 3 Days)
+          const dueSoonBills = (state.wealth360?.bills || [])
+            .filter((b) => b.status !== 'Paid' && b.dueDate && b.dueDate >= todayIso)
+            .map((b) => ({ bill: b, daysAway: Math.round((parseIsoDate(b.dueDate) - todayStart) / 86400000) }))
+            .filter((x) => x.daysAway >= 0 && x.daysAway <= 3)
+            .sort((a, b) => a.daysAway - b.daysAway)
+            .slice(0, 1);
+
+          dueSoonBills.forEach(({ bill, daysAway }) => {
+            const when = daysAway === 0 ? 'today' : daysAway === 1 ? 'tomorrow' : `in ${daysAway} days`;
+            reminders.push({
+              icon: '🧾',
+              msg: `Friendly bill alert: "${bill.name}" (${formatMoney(bill.amount)}) is due ${when}.`,
+              action: "switchView('wealth'); setWealthTab('bills')",
+              cta: 'Pay / View',
+              warn: daysAway === 0,
+            });
+          });
 
           if (remBadgeEl) {
             remBadgeEl.textContent = reminders.length === 0 ? 'All clear!' : `${reminders.length} gentle ${reminders.length === 1 ? 'nudge' : 'nudges'}`;
@@ -4451,9 +4757,34 @@
     }
 
     // CRUD Actions
+    async function pushWealthUpsert(partial, silent = true) {
+      const url = (state.gsheetUrl || document.getElementById('gsheet-url-input')?.value || '').trim();
+      const token = (state.gsheetToken || document.getElementById('gsheet-token-input')?.value || '').trim();
+      const statusEl = document.getElementById('gsheet-status-text');
+      if (!url) return false;
+      try {
+        if (!silent && statusEl) statusEl.textContent = 'Syncing Wealth updates…';
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ type: 'wealth_upsert', token, ...partial }),
+        });
+        const data = await resp.json();
+        if (!data || !data.ok) throw new Error(data?.error || 'Apps Script returned an error');
+        const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (statusEl) statusEl.textContent = `Wealth upserted (${(data.updatedSheets || []).join(', ') || 'ok'}) at ${stamp}`;
+        if (!silent) showToast(`Synced ${(data.updatedSheets || []).length} tab(s) safely`);
+        return true;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Upsert failed: ${err.message || 'Check URL'}`;
+        if (!silent) showToast(`Wealth sync failed: ${err.message || 'Check URL'}`);
+        return false;
+      }
+    }
+
     function addW360Account(e) {
       e.preventDefault();
-      ensureWealth360().accounts.unshift({
+      const acc = {
         id: `wa_${Date.now()}`,
         name: document.getElementById('wa-name').value.trim(),
         type: document.getElementById('wa-type').value,
@@ -4461,8 +4792,10 @@
         balance: Number(document.getElementById('wa-bal').value) || 0,
         updatedAt: toIsoDate(new Date()),
         notes: document.getElementById('wa-notes').value.trim(),
-      });
+      };
+      ensureWealth360().accounts.unshift(acc);
       e.target.reset(); saveState(); renderWealth(); showToast('Account saved');
+      pushWealthUpsert({ accounts: [{ accountName: acc.name, balance: acc.balance, lastUpdated: acc.updatedAt, notes: acc.notes }] }, true);
     }
 
     function addW360Card(e) {
@@ -4522,7 +4855,7 @@
 
     function addW360Bill(e) {
       e.preventDefault();
-      ensureWealth360().bills.unshift({
+      const bill = {
         id: `wb_${Date.now()}`,
         name: document.getElementById('wb-name').value.trim(),
         category: document.getElementById('wb-cat').value,
@@ -4530,8 +4863,10 @@
         dueDate: document.getElementById('wb-due').value,
         status: document.getElementById('wb-status').value,
         autoPay: document.getElementById('wb-auto').value,
-      });
+      };
+      ensureWealth360().bills.unshift(bill);
       e.target.reset(); saveState(); renderWealth(); showToast('Bill added');
+      pushWealthUpsert({ bills: [{ billName: bill.name, category: bill.category, amount: bill.amount, dueDate: bill.dueDate, status: bill.status, autoPay: bill.autoPay }] }, true);
     }
 
     function cycleW360BillStatus(id) {
@@ -4539,6 +4874,52 @@
       if (!b) return;
       const order = ['Due', 'Paid', 'Overdue'];
       b.status = order[(order.indexOf(b.status) + 1) % order.length];
+      saveState(); renderWealth();
+      pushWealthUpsert({ bills: [{ billName: b.name, category: b.category, amount: b.amount, dueDate: b.dueDate, status: b.status, autoPay: b.autoPay }] }, true);
+    }
+
+    function markW360CardPaid(id) {
+      const c = ensureWealth360().creditCards.find((x) => x.id === id);
+      if (!c) return;
+      c.balance = 0;
+      c.status = 'Paid Off';
+      saveState();
+      renderWealth();
+      renderTodayDashboard();
+      showToast(`${c.name} marked Paid — full limit available`);
+      pushWealthUpsert({ creditCards: [{ cardName: c.name, currentBalance: 0, dueDate: c.dueDate || '', status: 'Paid Off' }] }, true);
+    }
+
+    function addW360Spend(e) {
+      e.preventDefault();
+      const sp = {
+        id: `wsp_${Date.now()}`,
+        date: document.getElementById('wsp-date').value || toIsoDate(new Date()),
+        desc: document.getElementById('wsp-desc').value.trim(),
+        category: activeSpendCategory,
+        amount: Number(document.getElementById('wsp-amt').value) || 0,
+        method: document.getElementById('wsp-method').value,
+        notes: document.getElementById('wsp-notes').value.trim(),
+      };
+      ensureWealth360().spends.unshift(sp);
+      e.target.reset(); saveState(); renderWealth(); showToast(`Logged ${activeSpendCategory} spend`);
+      pushWealthUpsert({ spends: [{ date: sp.date, description: sp.desc, category: sp.category, amount: sp.amount, paymentMethod: sp.method, notes: sp.notes }] }, true);
+    }
+
+    function deleteW360Item(bucket, id) {
+      const w = ensureWealth360();
+      w[bucket] = (w[bucket] || []).filter((x) => x.id !== id);
+      saveState(); renderWealth();
+    }
+
+    function adjustW360Field(bucket, id, field, value) {
+      const item = (ensureWealth360()[bucket] || []).find((x) => x.id === id);
+      if (!item) return;
+      item[field] = Number(value) || 0;
+      if (bucket === 'accounts') {
+        item.updatedAt = toIsoDate(new Date());
+        pushWealthUpsert({ accounts: [{ accountName: item.name, balance: item.balance, lastUpdated: item.updatedAt, notes: item.notes || '' }] }, true);
+      }
       saveState(); renderWealth();
     }
 
@@ -4785,7 +5166,16 @@
         openSettingsDrawer();
         return showToast('Paste your Apps Script Web App URL in Settings');
       }
-      const sheets = type === 'wealth' ? buildWealthSheetsAoa() : buildFullMonthlySheetsAoa();
+      if (type === 'wealth') {
+        const w = ensureWealth360();
+        return pushWealthUpsert({
+          creditCards: w.creditCards.map((c) => ({ cardName: c.name, currentBalance: Number(c.balance) || 0, dueDate: c.dueDate || '', status: c.status || 'Active' })),
+          bills: w.bills.map((b) => ({ billName: b.name, category: b.category || 'Fixed', amount: Number(b.amount) || 0, dueDate: b.dueDate || '', status: b.status || 'Due', autoPay: b.autoPay || 'No' })),
+          spends: w.spends.map((s) => ({ date: s.date || toIsoDate(new Date()), description: s.desc || '', category: s.category || 'Other', amount: Number(s.amount) || 0, paymentMethod: s.method || 'UPI', notes: s.notes || '' })),
+          accounts: w.accounts.map((a) => ({ accountName: a.name, balance: Number(a.balance) || 0, lastUpdated: a.updatedAt || toIsoDate(new Date()), notes: a.notes || '' })),
+        }, false);
+      }
+      const sheets = buildFullMonthlySheetsAoa();
       try {
         if (statusEl) statusEl.textContent = 'Syncing to Google Sheet…';
         const resp = await fetch(url, {
@@ -5475,6 +5865,11 @@
       saveState();
       renderCalendar();
     }
+    function setCalendarTagFilter(tag) {
+      calendarTagFilter = tag;
+      renderCalendarTagUI();
+      renderCalendar();
+    }
     function deleteCalendarEvent(id, evt) { evt?.stopPropagation(); state.calendar.events = state.calendar.events.filter((x) => x.id !== id); saveState(); renderCalendar(); }
     function handleCalDragStart(e, id) { draggedEventId = id; e.dataTransfer.setData('text/plain', id); }
     function handleCalDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('cal-drop-target'); }
@@ -5500,15 +5895,21 @@
       }
     }
     function renderEventChip(ev) {
-      const m = CAL_TAG_DEFAULTS[ev.tag] || CAL_TAG_DEFAULTS.work;
+      const allTags = getAllCalendarTags();
+      const m = allTags[ev.tag] || allTags.work;
+      const customStyle = m.color
+        ? `style="background: ${m.color}28; border-left: 3px solid ${m.color}; color: inherit;"`
+        : '';
       const timeBadge = ev.time ? `<span class="opacity-75 font-medium">${formatExactTime(ev.time)}</span> ` : '';
-      return `<div draggable="true" ondragstart="handleCalDragStart(event,'${ev.id}')" class="cal-event-chip ${m.cls} rounded-xl px-2 py-1 text-[11px] flex items-center justify-between gap-1"><span class="truncate font-semibold">${escapeHtml(ev.emoji || m.emoji)} ${timeBadge}${escapeHtml(ev.title)}</span><button type="button" onclick="deleteCalendarEvent('${ev.id}',event)" class="text-[10px] opacity-60 hover:opacity-100">✕</button></div>`;
+      return `<div draggable="true" ondragstart="handleCalDragStart(event,'${ev.id}')" class="cal-event-chip ${m.cls || ''} rounded-xl px-2 py-1 text-[11px] flex items-center justify-between gap-1" ${customStyle}><span class="truncate font-semibold">${escapeHtml(ev.emoji || m.emoji)} ${timeBadge}${escapeHtml(ev.title)}</span><button type="button" onclick="deleteCalendarEvent('${ev.id}',event)" class="text-[10px] opacity-60 hover:opacity-100">✕</button></div>`;
     }
     function renderCalendar() {
       if (!state.calendar || typeof state.calendar !== 'object') {
-        state.calendar = { mode: 'week', anchorDate: toIsoDate(new Date()), events: [] };
+        state.calendar = { mode: 'week', anchorDate: toIsoDate(new Date()), events: [], customTags: [] };
       }
       if (!Array.isArray(state.calendar.events)) state.calendar.events = [];
+      if (!Array.isArray(state.calendar.customTags)) state.calendar.customTags = [];
+      renderCalendarTagUI();
       const cal = state.calendar, mode = cal.mode || 'week', anchor = parseIsoDate(cal.anchorDate);
       const events = calendarTagFilter === 'all' ? cal.events : cal.events.filter((e) => e.tag === calendarTagFilter);
       const eventHour = (e) => (e.hour === 'all-day' ? 'all-day' : String(e.time ? e.time.split(':')[0] : e.hour || '10').padStart(2, '0'));
@@ -5630,10 +6031,311 @@
 
     function renderAll() {
       applySidebarCollapsed(Boolean(state.sidebarCollapsed));
-      document.getElementById('scratchpad-input').value = state.scratchpad || '';
+      const scratchpadEl = document.getElementById('scratchpad-input');
+      if (scratchpadEl) scratchpadEl.value = state.scratchpad || '';
       updateOverlayOpacity(state.overlayOpacity ?? 25);
       renderTodayDashboard(); renderPriorities(); renderSchedule(); renderCalendar(); renderTasks();
       renderHabits(); renderGym(); renderPeriodTracker(); renderKitchen(); renderInventory(); renderWealth(); renderVault();
+    }
+
+    /* ======================================================
+       INDIAN HINDU FESTIVALS, BIRTHDAYS & AMBIENT ANIMATIONS
+    ====================================================== */
+    const INDIAN_FESTIVALS_CALENDAR = [
+      { id: 'fest_2026_12_25', date: '2026-12-25', title: 'Christmas', tag: 'holiday', emoji: '🎄', hour: 'all-day', festKey: 'christmas' },
+      { id: 'fest_2027_01_01', date: '2027-01-01', title: "New Year's Day", tag: 'holiday', emoji: '🎆', hour: 'all-day', festKey: 'newyear' },
+      { id: 'fest_2027_01_14', date: '2027-01-14', title: 'Bhogi / Makar Sankranti', tag: 'holiday', emoji: '🔥', hour: 'all-day', festKey: 'pongal' },
+      { id: 'fest_2027_01_15', date: '2027-01-15', title: 'Pongal / Sankranti', tag: 'holiday', emoji: '🌾', hour: 'all-day', festKey: 'pongal' },
+      { id: 'fest_2027_01_26', date: '2027-01-26', title: 'Republic Day', tag: 'holiday', emoji: '🇮🇳', hour: 'all-day', festKey: 'republic' },
+      { id: 'fest_2027_03_06', date: '2027-03-06', title: 'Maha Shivratri', tag: 'holiday', emoji: '🔱', hour: 'all-day', festKey: 'shivratri' },
+      { id: 'fest_2027_03_22', date: '2027-03-22', title: 'Holi', tag: 'holiday', emoji: '🎨', hour: 'all-day', festKey: 'holi' },
+      { id: 'fest_2027_04_07', date: '2027-04-07', title: 'Ugadi / Gudi Padwa', tag: 'holiday', emoji: '🌸', hour: 'all-day', festKey: 'ugadi' },
+      { id: 'fest_2027_04_15', date: '2027-04-15', title: 'Sri Rama Navami', tag: 'holiday', emoji: '🏹', hour: 'all-day', festKey: 'navami' },
+      { id: 'fest_2027_08_15', date: '2027-08-15', title: 'Independence Day', tag: 'holiday', emoji: '🇮🇳', hour: 'all-day', festKey: 'republic' },
+      { id: 'fest_2027_08_17', date: '2027-08-17', title: 'Raksha Bandhan', tag: 'special', emoji: '🧵', hour: 'all-day', festKey: 'rakhi' },
+      { id: 'fest_2027_08_25', date: '2027-08-25', title: 'Janmashtami', tag: 'holiday', emoji: '🦚', hour: 'all-day', festKey: 'janmashtami' },
+      { id: 'fest_2027_09_04', date: '2027-09-04', title: 'Ganesh Chaturthi', tag: 'holiday', emoji: '🐘', hour: 'all-day', festKey: 'ganesh' },
+      { id: 'fest_2027_10_10', date: '2027-10-10', title: 'Dussehra / Vijayadashami', tag: 'holiday', emoji: '🏹', hour: 'all-day', festKey: 'dussehra' },
+      { id: 'fest_2027_10_29', date: '2027-10-29', title: 'Diwali / Deepavali', tag: 'holiday', emoji: '🪔', hour: 'all-day', festKey: 'diwali' },
+      { id: 'fest_2027_12_25', date: '2027-12-25', title: 'Christmas', tag: 'holiday', emoji: '🎄', hour: 'all-day', festKey: 'christmas' },
+    ];
+
+    const FESTIVAL_THEMES = {
+      newyear: {
+        badge: '🎆 Happy New Year!',
+        tag: 'New Year Celebration',
+        emoji: '🎆',
+        title: 'Happy New Year, Ria!',
+        message: 'A brand new chapter begins. Wishing you sparkling health, calm mornings, joyful wins, and dreams coming true all year long!',
+        particles: ['✨', '🎊', '🎉', '⭐', '💫'],
+        mode: 'fall',
+        leftDeco: '🥂',
+        rightDeco: '🎆',
+      },
+      christmas: {
+        badge: '🎄 Merry Christmas!',
+        tag: 'Winter Magic',
+        emoji: '🎄',
+        title: 'Merry Christmas, Ria!',
+        message: 'May your home be wrapped in warm lights, cozy cocoa, soft snowfall, and endless joy this festive season ♡',
+        particles: ['❄️', '❅', '✨', '❄️', '⭐'],
+        mode: 'fall',
+        santa: true,
+        leftDeco: '🎄',
+        rightDeco: '🎁',
+      },
+      diwali: {
+        badge: '🪔 Happy Diwali!',
+        tag: 'Festival of Lights',
+        emoji: '🪔',
+        title: 'Happy Diwali, Ria!',
+        message: 'May the warm glow of diyas brighten your home with peace, prosperity, laughter, and sparkling new beginnings.',
+        particles: ['🪔', '✨', '🌼', '💫', '🎆'],
+        mode: 'float',
+        leftDeco: '🪔',
+        rightDeco: '🪔',
+      },
+      holi: {
+        badge: '🎨 Happy Holi!',
+        tag: 'Festival of Colors',
+        emoji: '🎨',
+        title: 'Happy Holi, Ria!',
+        message: 'Wishing you a day bursting with vibrant colors, sweet treats, sunshine, and pure happiness!',
+        particles: ['🩷', '💛', '💚', '💙', '💜'],
+        mode: 'fall',
+        leftDeco: '🎨',
+        rightDeco: '🌸',
+      },
+      pongal: {
+        badge: '🌾 Happy Sankranti!',
+        tag: 'Harvest Festival',
+        emoji: '🌾',
+        title: 'Happy Makar Sankranti & Pongal!',
+        message: 'Wishing you warmth, abundance, soaring kites, and a sweet harvest of joyful moments ahead.',
+        particles: ['🪁', '🌾', '🌼', '✨', '☀️'],
+        mode: 'float',
+        leftDeco: '🌾',
+        rightDeco: '🪁',
+      },
+      ugadi: {
+        badge: '🌸 Happy Ugadi!',
+        tag: 'New Beginnings',
+        emoji: '🌸',
+        title: 'Happy Ugadi, Ria!',
+        message: 'May this Telugu New Year bring sweet moments, fresh energy, good health, and prosperity to you and your loved ones.',
+        particles: ['🌸', '🌼', '🍃', '✨'],
+        mode: 'fall',
+        leftDeco: '🌸',
+        rightDeco: '🥭',
+      },
+      shivratri: {
+        badge: '🔱 Maha Shivratri',
+        tag: 'Sacred Night',
+        emoji: '🔱',
+        title: 'Shubh Maha Shivratri!',
+        message: 'Wishing you deep inner peace, clarity, strength, and divine blessings today.',
+        particles: ['✨', '🌙', '🌼', '💫'],
+        mode: 'float',
+        leftDeco: '🪔',
+        rightDeco: '🌙',
+      },
+      janmashtami: {
+        badge: '🦚 Happy Janmashtami!',
+        tag: 'Divine Joy',
+        emoji: '🦚',
+        title: 'Happy Janmashtami!',
+        message: 'May your days be filled with melody, love, grace, and playful joy.',
+        particles: ['🦚', '✨', '🌼', '💙'],
+        mode: 'fall',
+        leftDeco: '🦚',
+        rightDeco: '🪈',
+      },
+      ganesh: {
+        badge: '🐘 Ganesh Chaturthi!',
+        tag: 'Auspicious Start',
+        emoji: '🐘',
+        title: 'Happy Ganesh Chaturthi!',
+        message: 'Wishing you wisdom, smooth paths, happiness, and blessed new beginnings.',
+        particles: ['🌼', '✨', '🌺', '💫'],
+        mode: 'fall',
+        leftDeco: '🪔',
+        rightDeco: '🌺',
+      },
+      dussehra: {
+        badge: '🏹 Happy Dussehra!',
+        tag: 'Victory of Light',
+        emoji: '🏹',
+        title: 'Happy Dussehra!',
+        message: 'May goodness, courage, and bright energy always triumph in your life.',
+        particles: ['🌼', '✨', '🔥', '💫'],
+        mode: 'fall',
+        leftDeco: '🌼',
+        rightDeco: '🪔',
+      },
+      republic: {
+        badge: '🇮🇳 Jai Hind!',
+        tag: 'National Celebration',
+        emoji: '🇮🇳',
+        title: 'Warm Festive Wishes!',
+        message: 'Celebrating unity, pride, and bright hopes for tomorrow.',
+        particles: ['🧡', '🤍', '💚', '✨'],
+        mode: 'fall',
+        leftDeco: '🇮🇳',
+        rightDeco: '✨',
+      },
+      navami: {
+        badge: '🏹 Sri Rama Navami',
+        tag: 'Sacred Festival',
+        emoji: '🏹',
+        title: 'Happy Sri Rama Navami!',
+        message: 'Wishing you harmony, kindness, and peaceful blessings.',
+        particles: ['🌼', '🌸', '✨'],
+        mode: 'fall',
+        leftDeco: '🪔',
+        rightDeco: '🌸',
+      },
+      rakhi: {
+        badge: '🧵 Happy Raksha Bandhan!',
+        tag: 'Bond of Love',
+        emoji: '🧵',
+        title: 'Happy Raksha Bandhan!',
+        message: 'Celebrating warmth, laughter, and lifelong bonds today ♡',
+        particles: ['✨', '🌸', '💛', '💖'],
+        mode: 'fall',
+        leftDeco: '🧵',
+        rightDeco: '🎁',
+      },
+      birthday: {
+        badge: '🎂 Happy Birthday!',
+        tag: 'Birthday Wishes',
+        emoji: '🎂',
+        title: 'Happy Birthday!',
+        message: 'Wishing you the sweetest day filled with cake, smiles, love, and magical surprises!',
+        particles: ['🎈', '🎉', '🎊', '✨', '💖'],
+        mode: 'float',
+        leftDeco: '🎂',
+        rightDeco: '🎈',
+      },
+    };
+
+    let currentActiveFestKey = null;
+
+    function seedIndianFestivalsToCalendar() {
+      if (!state.calendar) state.calendar = { mode: 'week', anchorDate: toIsoDate(new Date()), events: [] };
+      if (!Array.isArray(state.calendar.events)) state.calendar.events = [];
+      let added = false;
+      INDIAN_FESTIVALS_CALENDAR.forEach((fest) => {
+        if (!state.calendar.events.some((e) => e.id === fest.id || (e.date === fest.date && e.title === fest.title))) {
+          state.calendar.events.push({
+            id: fest.id,
+            title: fest.title,
+            date: fest.date,
+            hour: fest.hour,
+            time: '',
+            tag: fest.tag,
+            emoji: fest.emoji,
+            festKey: fest.festKey,
+          });
+          added = true;
+        }
+      });
+      if (added) saveState();
+    }
+
+    function detectTodaysFestival() {
+      const todayIso = toIsoDate(new Date());
+      const events = state.calendar?.events || [];
+      const bday = events.find((e) => e.date === todayIso && /birthday|bday/i.test(e.title || ''));
+      if (bday) return { key: 'birthday', title: bday.title };
+      const festEv = events.find((e) => e.date === todayIso && e.festKey && FESTIVAL_THEMES[e.festKey]);
+      if (festEv) return { key: festEv.festKey, title: festEv.title };
+      const staticFest = INDIAN_FESTIVALS_CALENDAR.find((f) => f.date === todayIso);
+      if (staticFest) return { key: staticFest.festKey, title: staticFest.title };
+      return null;
+    }
+
+    function renderFestivalAmbient(festKey) {
+      const layer = document.getElementById('festival-ambient-layer');
+      const badge = document.getElementById('festival-header-badge');
+      if (!layer) return;
+      layer.innerHTML = '';
+      if (badge) { badge.classList.add('hidden'); badge.textContent = ''; }
+      if (!festKey || !FESTIVAL_THEMES[festKey]) return;
+
+      const theme = FESTIVAL_THEMES[festKey];
+      currentActiveFestKey = festKey;
+
+      if (badge) {
+        badge.textContent = theme.badge;
+        badge.classList.remove('hidden');
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement('span');
+        el.className = 'fest-particle';
+        el.textContent = theme.particles[i % theme.particles.length];
+        el.style.left = `${(Math.random() * 96).toFixed(1)}vw`;
+        el.style.fontSize = `${(14 + Math.random() * 14).toFixed(0)}px`;
+        el.style.animationName = theme.mode === 'float' ? 'festFloatUp' : 'festFall';
+        el.style.animationDuration = `${(9 + Math.random() * 10).toFixed(1)}s`;
+        el.style.animationDelay = `${(Math.random() * 8).toFixed(1)}s`;
+        el.style.opacity = '0.82';
+        frag.appendChild(el);
+      }
+
+      if (theme.santa) {
+        const santa = document.createElement('div');
+        santa.className = 'fest-santa-sleigh';
+        santa.textContent = '🎅🛷🦌🦌';
+        frag.appendChild(santa);
+      }
+
+      if (theme.leftDeco) {
+        const l = document.createElement('div');
+        l.className = 'fest-corner-deco fest-corner-left';
+        l.textContent = theme.leftDeco;
+        frag.appendChild(l);
+      }
+      if (theme.rightDeco) {
+        const r = document.createElement('div');
+        r.className = 'fest-corner-deco fest-corner-right';
+        r.textContent = theme.rightDeco;
+        frag.appendChild(r);
+      }
+
+      layer.appendChild(frag);
+    }
+
+    function openFestivalWishModal(festKey, customTitle = '') {
+      const theme = FESTIVAL_THEMES[festKey];
+      const modal = document.getElementById('festival-wish-modal');
+      if (!theme || !modal) return;
+      document.getElementById('fest-wish-emoji').textContent = theme.emoji;
+      document.getElementById('fest-wish-tag').textContent = theme.tag;
+      document.getElementById('fest-wish-title').textContent = customTitle && festKey === 'birthday' ? `Happy ${customTitle}!` : theme.title;
+      document.getElementById('fest-wish-message').textContent = theme.message;
+      modal.classList.add('is-open');
+    }
+
+    function closeFestivalWishModal() {
+      const modal = document.getElementById('festival-wish-modal');
+      if (modal) modal.classList.remove('is-open');
+      if (currentActiveFestKey) {
+        localStorage.setItem(`hh_wish_dismissed_${toIsoDate(new Date())}_${currentActiveFestKey}`, '1');
+      }
+    }
+
+    function previewFestival(festKey) {
+      closeSettingsDrawer();
+      renderFestivalAmbient(festKey);
+      openFestivalWishModal(festKey);
+    }
+
+    function clearFestivalPreview() {
+      const todayFest = detectTodaysFestival();
+      renderFestivalAmbient(todayFest ? todayFest.key : null);
+      showToast(todayFest ? `Showing today's celebration: ${todayFest.title}` : 'No festival today — ambient layer cleared');
     }
 
     let isGuidePanning = false;
@@ -5703,7 +6405,28 @@
       setTheme(shouldAutoSync ? detectTimeOfDay() : (state.theme || detectTimeOfDay()), false);
 
       updateCalDtDisplay();
+      seedIndianFestivalsToCalendar();
       renderAll();
+
+      // Launch all-day festival/birthday ambient UI & once-per-day full-screen wishes popup
+      const todaysFest = detectTodaysFestival();
+      if (todaysFest) {
+        renderFestivalAmbient(todaysFest.key);
+        const dismissKey = `hh_wish_dismissed_${toIsoDate(new Date())}_${todaysFest.key}`;
+        if (!localStorage.getItem(dismissKey)) {
+          setTimeout(() => openFestivalWishModal(todaysFest.key, todaysFest.title), 700);
+        }
+      }
+
+      // Warm welcome toast if there is a calendar event or special occasion today
+      const todayIsoForToast = toIsoDate(new Date());
+      const todaysOccasions = (state.calendar?.events || []).filter((e) => e.date === todayIsoForToast);
+      if (todaysOccasions.length > 0) {
+        const first = todaysOccasions[0];
+        setTimeout(() => {
+          showToast(`${first.emoji || '✨'} Reminder: "${first.title}" is today!${todaysOccasions.length > 1 ? ` (+${todaysOccasions.length - 1} more)` : ''}`);
+        }, 900);
+      }
 
       await openIndexedDb();
       await hydrateBackgroundUrls();
