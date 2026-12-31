@@ -4916,14 +4916,18 @@
         const s = data.sheets;
         const rowsToObjects = (rows, headerHints = []) => {
           if (!Array.isArray(rows) || rows.length < 2) return [];
-          // Find the real header row (skips title/subtitle banner rows at the top)
+          // Find the real header row (requires at least 2 matching hints so title/subtitle banners are skipped)
           let headerIdx = 0;
           if (headerHints.length) {
-            const found = rows.findIndex((r) => {
-              const joined = r.map((c) => String(c || '').trim().toLowerCase()).join(' | ');
-              return headerHints.some((hint) => joined.includes(hint.toLowerCase()));
+            const bestIdx = rows.findIndex((r) => {
+              const cells = r.map((c) => String(c || '').trim().toLowerCase());
+              const matchCount = headerHints.filter((hint) => {
+                const hl = hint.toLowerCase();
+                return cells.some((c) => c === hl || (hl.length >= 4 && c.includes(hl)));
+              }).length;
+              return matchCount >= Math.min(2, headerHints.length);
             });
-            if (found >= 0) headerIdx = found;
+            if (bestIdx >= 0) headerIdx = bestIdx;
           }
           const headers = rows[headerIdx].map((h) => String(h || '').trim());
           return rows.slice(headerIdx + 1)
@@ -5023,7 +5027,7 @@
           if (s['Credit Cards']) w.creditCards = rowsToObjects(s['Credit Cards'], ['card name', 'issuer']).map((r, i) => ({ id: `wc_gs_${i}`, name: pick(r, ['Card Name'], 'Card'), issuer: pick(r, ['Issuer'], ''), limit: toNum(pick(r, ['Credit Limit'])), balance: toNum(pick(r, ['Current Balance'])), dueDate: String(pick(r, ['Due Date'], '')).slice(0, 10), status: pick(r, ['Status'], 'Active') }));
           if (s.Investments) w.investments = rowsToObjects(s.Investments, ['asset / holding', 'asset class']).map((r, i) => ({ id: `wi_gs_${i}`, name: pick(r, ['Asset / Holding', 'Asset'], 'Asset'), assetClass: pick(r, ['Asset Class'], 'Mutual Fund'), platform: pick(r, ['Platform'], ''), invested: toNum(pick(r, ['Invested Amount', 'Invested'])), currentValue: toNum(pick(r, ['Current Value', 'Current'])), notes: pick(r, ['Notes'], '') }));
           if (s.Savings) w.savings = rowsToObjects(s.Savings, ['goal name', 'target amount']).map((r, i) => ({ id: `ws_gs_${i}`, goal: pick(r, ['Goal Name', 'Goal'], 'Goal'), target: toNum(pick(r, ['Target Amount', 'Target'])), saved: toNum(pick(r, ['Saved So Far', 'Saved'])), targetDate: String(pick(r, ['Target Date'], '')).slice(0, 10), account: pick(r, ['Linked Account', 'Account'], '') }));
-          if (s.Income) w.income = rowsToObjects(s.Income, ['source / description', 'source']).map((r, i) => ({ id: `win_gs_${i}`, date: String(pick(r, ['Date'], toIsoDate(new Date()))).slice(0, 10), source: pick(r, ['Source / Description', 'Source'], 'Income'), category: pick(r, ['Category'], 'Salary'), amount: toNum(pick(r, ['Amount'])), account: pick(r, ['Account'], ''), recurring: pick(r, ['Recurring?', 'Recurring'], 'No') }));
+          if (s.Income) w.income = rowsToObjects(s.Income, ['date', 'source / description', 'amount']).map((r, i) => ({ id: `win_gs_${i}`, date: String(pick(r, ['Date'], toIsoDate(new Date()))).slice(0, 10), source: pick(r, ['Source / Description', 'Source'], 'Income'), category: pick(r, ['Category'], 'Salary'), amount: toNum(pick(r, ['Amount'])), account: pick(r, ['Account'], ''), recurring: pick(r, ['Recurring?', 'Recurring'], 'No') }));
           if (s.Spends) w.spends = rowsToObjects(s.Spends, ['description', 'payment method']).map((r, i) => ({ id: `wsp_gs_${i}`, date: String(pick(r, ['Date'], toIsoDate(new Date()))).slice(0, 10), desc: pick(r, ['Description'], 'Spend'), category: pick(r, ['Category'], 'Other'), amount: toNum(pick(r, ['Amount'])), method: pick(r, ['Payment Method', 'Method'], 'UPI'), notes: pick(r, ['Notes'], '') }));
           if (s.Bills) w.bills = rowsToObjects(s.Bills, ['bill name', 'due date']).map((r, i) => ({ id: `wb_gs_${i}`, name: pick(r, ['Bill Name'], 'Bill'), category: pick(r, ['Category'], 'Fixed'), amount: toNum(pick(r, ['Amount'])), dueDate: String(pick(r, ['Due Date'], '')).slice(0, 10), status: pick(r, ['Status'], 'Due'), autoPay: pick(r, ['Auto-Pay?', 'Auto-Pay'], 'No') }));
         }
