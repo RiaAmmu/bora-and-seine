@@ -2696,6 +2696,7 @@
         const snap = await fb.getDoc(ref);
         if (snap.exists() && snap.data()?.state) {
           state = { ...structuredClone(DEFAULT_STATE), ...snap.data().state };
+          seedIndianFestivalsToCalendar();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           setSyncStatus('Synced', `Pulled ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
