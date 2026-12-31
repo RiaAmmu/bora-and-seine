@@ -4752,7 +4752,7 @@
       const billsPaid = w.bills.filter((b) => b.status === 'Paid').reduce((s, b) => s + (Number(b.amount) || 0), 0);
       const billsDue = w.bills.filter((b) => b.status !== 'Paid').reduce((s, b) => s + (Number(b.amount) || 0), 0);
       const totalSpends = w.spends.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const netWorth = liquidAccounts + investmentsValue + savingsTotal - cardDebt;
+      const netWorth = liquidAccounts + investmentsValue - cardDebt;
       const cashFlowLeft = totalIncome - billsPaid - billsDue - totalSpends;
       return { liquidAccounts, cardDebt, cardLimit, investmentsValue, investmentsCost, savingsTotal, totalIncome, billsPaid, billsDue, totalSpends, netWorth, cashFlowLeft };
     }
@@ -4840,18 +4840,208 @@
       e.target.reset(); saveState(); renderWealth(); showToast('Savings goal saved');
     }
 
-    function addW360Income(e) {
+    function toggleAllocDestFields(dest) {
+      const bankWrap = document.getElementById('alloc-bank-wrap');
+      const existingInvWrap = document.getElementById('alloc-existing-inv-wrap');
+      const customNameWrap = document.getElementById('alloc-jewel-wrap');
+      const nameInput = document.getElementById('alloc-jewel-name');
+      const isBank = dest === 'bank';
+      const isMarket = dest === 'mf' || dest === 'stocks';
+
+      if (bankWrap) bankWrap.classList.toggle('hidden', !isBank);
+      if (existingInvWrap) existingInvWrap.classList.toggle('hidden', !isMarket);
+      if (customNameWrap) {
+        if (isBank) {
+          customNameWrap.classList.add('hidden');
+        } else if (isMarket) {
+          const selVal = document.getElementById('alloc-existing-inv')?.value || '__new__';
+          customNameWrap.classList.toggle('hidden', selVal !== '__new__');
+        } else {
+          customNameWrap.classList.remove('hidden');
+        }
+      }
+      if (nameInput) {
+        const placeholders = {
+          gold: 'Scheme / item (e.g., Tanishq Gold Scheme, Gold Ring)',
+          silver: 'Item name (e.g., Silver Anklet, Silver Coin)',
+          mf: 'New Mutual Fund name',
+          stocks: 'New Stock name',
+        };
+        nameInput.placeholder = placeholders[dest] || 'Asset / Scheme name';
+      }
+    }
+
+    function onAllocExistingInvChange(val) {
+      const customNameWrap = document.getElementById('alloc-jewel-wrap');
+      if (customNameWrap) customNameWrap.classList.toggle('hidden', val !== '__new__');
+    }
+
+    function allocateMonthlySavings(e) {
       e.preventDefault();
-      ensureWealth360().income.unshift({
-        id: `win_${Date.now()}`,
-        date: document.getElementById('win-date').value || toIsoDate(new Date()),
-        source: document.getElementById('win-source').value.trim(),
-        category: document.getElementById('win-cat').value,
-        amount: Number(document.getElementById('win-amt').value) || 0,
-        account: document.getElementById('win-acc').value.trim(),
-        recurring: document.getElementById('win-rec').value,
-      });
-      e.target.reset(); saveState(); renderWealth(); showToast('Income added');
+      const w = ensureWealth360();
+      const amount = Number(document.getElementById('alloc-amt')?.value) || 0;
+      const dest = document.getElementById('alloc-dest')?.value || 'bank';
+      const goalId = document.getElementById('alloc-goal-id')?.value || '';
+      const markBillPaid = Boolean(document.getElementById('alloc-mark-bill')?.checked);
+      if (amount <= 0) return showToast('Enter a savings amount greater than 0');
+
+      const todayIso = toIsoDate(new Date());
+      const upsertPayload = {};
+      let destLabel = 'Bank / RD';
+
+      if (dest === 'bank') {
+        const accId = document.getElementById('alloc-bank-id')?.value;
+        const acc = w.accounts.find((a) => a.id === accId) || w.accounts[0];
+        if (acc) {
+          acc.balance = Number(acc.balance || 0) + amount;
+          acc.updatedAt = todayIso;
+          destLabel = acc.name;
+          upsertPayload.accounts = [{
+            accountName: acc.name,
+            balance: acc.balance,
+            lastUpdated: acc.updatedAt,
+            notes: acc.notes || '',
+          }];
+        }
+      } else {
+        const classMap = { gold: 'Gold', silver: 'Silver', mf: 'Mutual Fund', stocks: 'Stocks' };
+        const defaultNameMap = {
+          gold: 'Gold Scheme / Jewellery',
+          silver: 'Silver Jewellery',
+          mf: 'Monthly Mutual Fund SIP',
+          stocks: 'Direct Stocks',
+        };
+        const assetClass = classMap[dest] || 'Gold';
+        const isMarket = dest === 'mf' || dest === 'stocks';
+        const selectedInvId = isMarket ? (document.getElementById('alloc-existing-inv')?.value || '__new__') : '__new__';
+
+        if (isMarket && selectedInvId !== '__new__') {
+          const existingById = w.investments.find((i) => i.id === selectedInvId);
+          if (existingById) {
+            existingById.invested = Number(existingById.invested || 0) + amount;
+            existingById.currentValue = Number(existingById.currentValue || 0) + amount;
+            destLabel = existingById.name;
+          }
+        } else {
+          const rawName = (document.getElementById('alloc-jewel-name')?.value || '').trim();
+          const label = rawName || defaultNameMap[dest];
+          destLabel = label;
+          const existing = w.investments.find((i) => String(i.name || '').toLowerCase() === label.toLowerCase());
+          if (existing) {
+            existing.invested = Number(existing.invested || 0) + amount;
+            existing.currentValue = Number(existing.currentValue || 0) + amount;
+          } else {
+            w.investments.unshift({
+              id: `wi_${Date.now()}`,
+              name: label,
+              assetClass,
+              platform: isMarket ? 'SIP / Broker' : 'Personal',
+              invested: amount,
+              currentValue: amount,
+              notes: `Allocated ${todayIso}`,
+            });
+          }
+        }
+      }
+
+      if (goalId) {
+        const goalObj = w.savings.find((g) => g.id === goalId);
+        if (goalObj) {
+          goalObj.saved = Number(goalObj.saved || 0) + amount;
+        }
+      }
+
+      if (markBillPaid) {
+        const savBill = w.bills.find((b) => /saving/i.test(b.name || '') || /saving/i.test(b.category || ''));
+        if (savBill) {
+          savBill.status = 'Paid';
+          upsertPayload.bills = [{
+            billName: savBill.name,
+            category: savBill.category || 'Savings',
+            amount: Number(savBill.amount) || amount,
+            dueDate: savBill.dueDate || '',
+            status: 'Paid',
+            autoPay: savBill.autoPay || 'No',
+          }];
+        }
+      }
+
+      saveState();
+      renderWealth();
+      renderTodayDashboard();
+      if (Object.keys(upsertPayload).length > 0) {
+        pushWealthUpsert(upsertPayload, true);
+      }
+      showToast(`Allocated ${formatMoney(amount)} to ${destLabel}!`);
+    }
+
+    function allocateMonthlySavings(e) {
+      e.preventDefault();
+      const w = ensureWealth360();
+      const amount = Number(document.getElementById('alloc-amt')?.value) || 0;
+      const dest = document.getElementById('alloc-dest')?.value || 'bank';
+      const markBillPaid = Boolean(document.getElementById('alloc-mark-bill')?.checked);
+      if (amount <= 0) return showToast('Enter a savings amount greater than 0');
+
+      const todayIso = toIsoDate(new Date());
+      const upsertPayload = {};
+
+      if (dest === 'bank') {
+        const accId = document.getElementById('alloc-bank-id')?.value;
+        const acc = w.accounts.find((a) => a.id === accId) || w.accounts[0];
+        if (acc) {
+          acc.balance = Number(acc.balance || 0) + amount;
+          acc.updatedAt = todayIso;
+          upsertPayload.accounts = [{
+            accountName: acc.name,
+            balance: acc.balance,
+            lastUpdated: acc.updatedAt,
+            notes: acc.notes || '',
+          }];
+        }
+      } else {
+        const rawName = (document.getElementById('alloc-jewel-name')?.value || '').trim();
+        const label = rawName || (dest === 'gold' ? 'Gold Jewellery' : 'Silver Jewellery');
+        const assetClass = dest === 'gold' ? 'Gold' : 'Silver';
+        const existing = w.investments.find((i) => String(i.name || '').toLowerCase() === label.toLowerCase());
+        if (existing) {
+          existing.invested = Number(existing.invested || 0) + amount;
+          existing.currentValue = Number(existing.currentValue || 0) + amount;
+        } else {
+          w.investments.unshift({
+            id: `wi_${Date.now()}`,
+            name: label,
+            assetClass,
+            platform: 'Personal',
+            invested: amount,
+            currentValue: amount,
+            notes: `Allocated ${todayIso}`,
+          });
+        }
+      }
+
+      if (markBillPaid) {
+        const savBill = w.bills.find((b) => /saving/i.test(b.name || '') || /saving/i.test(b.category || ''));
+        if (savBill) {
+          savBill.status = 'Paid';
+          upsertPayload.bills = [{
+            billName: savBill.name,
+            category: savBill.category || 'Savings',
+            amount: Number(savBill.amount) || amount,
+            dueDate: savBill.dueDate || '',
+            status: 'Paid',
+            autoPay: savBill.autoPay || 'No',
+          }];
+        }
+      }
+
+      saveState();
+      renderWealth();
+      renderTodayDashboard();
+      if (Object.keys(upsertPayload).length > 0) {
+        pushWealthUpsert(upsertPayload, true);
+      }
+      showToast(`Allocated ${formatMoney(amount)} to ${dest === 'bank' ? 'Bank Account' : (dest === 'gold' ? 'Gold' : 'Silver')}!`);
     }
 
     function addW360Bill(e) {
@@ -4893,6 +5083,7 @@
 
     function addW360Spend(e) {
       e.preventDefault();
+      const w = ensureWealth360();
       const sp = {
         id: `wsp_${Date.now()}`,
         date: document.getElementById('wsp-date').value || toIsoDate(new Date()),
@@ -4902,9 +5093,40 @@
         method: document.getElementById('wsp-method').value,
         notes: document.getElementById('wsp-notes').value.trim(),
       };
-      ensureWealth360().spends.unshift(sp);
-      e.target.reset(); saveState(); renderWealth(); showToast(`Logged ${activeSpendCategory} spend`);
-      pushWealthUpsert({ spends: [{ date: sp.date, description: sp.desc, category: sp.category, amount: sp.amount, paymentMethod: sp.method, notes: sp.notes }] }, true);
+      w.spends.unshift(sp);
+
+      const upsertPayload = {
+        spends: [{
+          date: sp.date,
+          description: sp.desc,
+          category: sp.category,
+          amount: sp.amount,
+          paymentMethod: sp.method,
+          notes: sp.notes,
+        }],
+      };
+
+      // If paid using a specific Credit Card, automatically add to that card's balance
+      const matchedCard = w.creditCards.find((c) => c.name === sp.method);
+      if (matchedCard && sp.amount > 0) {
+        matchedCard.balance = Number(((Number(matchedCard.balance) || 0) + sp.amount).toFixed(2));
+        matchedCard.status = 'Active';
+        upsertPayload.creditCards = [{
+          cardName: matchedCard.name,
+          currentBalance: matchedCard.balance,
+          dueDate: matchedCard.dueDate || '',
+          status: matchedCard.status,
+        }];
+      }
+
+      e.target.reset();
+      saveState();
+      renderWealth();
+      renderTodayDashboard();
+      pushWealthUpsert(upsertPayload, true);
+      showToast(matchedCard
+        ? `Logged ${formatMoney(sp.amount)} on ${matchedCard.name} (card balance updated)`
+        : `Logged ${activeSpendCategory} spend`);
     }
 
     function deleteW360Item(bucket, id) {
@@ -5585,7 +5807,52 @@
             </div>`;
           }).join('') || '<p class="text-xs text-muted text-center py-4">No investments yet.</p>'}</div>`;
       } else if (activeWealthTab === 'savings') {
+        const bankOpts = w.accounts.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.institution || a.type)})</option>`).join('');
+        const invOpts = w.investments.map((i) => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} (${escapeHtml(i.assetClass)})</option>`).join('');
+        const goalOpts = w.savings.map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.goal)}</option>`).join('');
         contentEl.innerHTML = `
+          <form onsubmit="allocateMonthlySavings(event)" class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
+            <div>
+              <p class="text-xs font-bold">✨ Allocate Monthly Savings / SIP / Gold Scheme</p>
+              <p class="text-[11px] text-muted">Route ₹30k, ₹5k, or any amount to Bank/RD, Gold Scheme/Jewellery, Silver, Mutual Funds, or Stocks — automatically updates Net Worth without double-counting</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+              <input id="alloc-amt" type="number" step="0.01" required value="30000" placeholder="Amount (e.g. 30000 or 5000)" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
+              <select id="alloc-dest" onchange="toggleAllocDestFields(this.value)" class="sm:col-span-2 rounded-xl px-3 py-2 text-xs money-pill-input">
+                <option value="bank">🏦 Bank Account / RD / FD</option>
+                <option value="gold">🥇 Gold Scheme / Jewellery</option>
+                <option value="silver">🥈 Silver Jewellery</option>
+                <option value="mf">📈 Mutual Fund / SIP</option>
+                <option value="stocks">📊 Stocks</option>
+              </select>
+              <div id="alloc-bank-wrap" class="sm:col-span-2">
+                <select id="alloc-bank-id" class="w-full rounded-xl px-3 py-2 text-xs money-pill-input">${bankOpts}</select>
+              </div>
+              <div id="alloc-existing-inv-wrap" class="sm:col-span-2 hidden">
+                <select id="alloc-existing-inv" onchange="onAllocExistingInvChange(this.value)" class="w-full rounded-xl px-3 py-2 text-xs money-pill-input">
+                  ${invOpts}
+                  <option value="__new__">+ New Fund / Stock…</option>
+                </select>
+              </div>
+              <div id="alloc-jewel-wrap" class="sm:col-span-2 hidden">
+                <input id="alloc-jewel-name" type="text" placeholder="Scheme / item name" class="w-full rounded-xl px-3 py-2 text-xs money-pill-input" />
+              </div>
+              <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-xs font-semibold">Allocate</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+              <label class="inline-flex items-center gap-2 text-[11px] text-muted cursor-pointer">
+                <input id="alloc-mark-bill" type="checkbox" checked class="w-3.5 h-3.5 accent-purple-500 cursor-pointer" />
+                <span>Mark <strong>Savings</strong> bill as <strong>Paid</strong> (uncheck for extra ₹5k schemes)</span>
+              </label>
+              <div class="flex items-center gap-1.5 text-[11px] text-muted">
+                <span>Goal bar:</span>
+                <select id="alloc-goal-id" class="rounded-lg px-2 py-1 text-[11px] money-pill-input">
+                  <option value="">None (Net Worth only)</option>
+                  ${goalOpts}
+                </select>
+              </div>
+            </div>
+          </form>
           <form onsubmit="addW360Saving(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
             <input id="ws-goal" type="text" required placeholder="Goal name" class="sm:col-span-2 rounded-xl px-3 py-2 text-xs money-pill-input" />
             <input id="ws-target" type="number" step="0.01" required placeholder="Target" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
@@ -5638,13 +5905,21 @@
               </div>
             </div>`).join('') || '<p class="text-xs text-muted text-center py-4">No bills logged yet.</p>'}</div>`;
       } else {
+        const cardOptions = w.creditCards
+          .map((c) => `<option value="${escapeHtml(c.name)}">💳 ${escapeHtml(c.name)}</option>`)
+          .join('');
         contentEl.innerHTML = `
           <div id="w360-spend-cats" class="flex flex-wrap gap-1.5">${WEALTH_SPEND_CATEGORIES.map((cat) => `<button type="button" data-cat="${cat}" onclick="selectSpendCategory('${cat}')" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold ${activeSpendCategory === cat ? 'active' : ''}">${cat}</button>`).join('')}</div>
           <form onsubmit="addW360Spend(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
             <input id="wsp-date" type="date" value="${toIsoDate(new Date())}" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
             <input id="wsp-desc" type="text" required placeholder="What did you spend on?" class="sm:col-span-2 rounded-xl px-3 py-2 text-xs money-pill-input" />
             <input id="wsp-amt" type="number" step="0.01" required placeholder="Amount" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
-            <select id="wsp-method" class="rounded-xl px-3 py-2 text-xs money-pill-input"><option>UPI</option><option>Credit Card</option><option>Debit Card</option><option>Cash</option></select>
+            <select id="wsp-method" class="rounded-xl px-3 py-2 text-xs money-pill-input">
+              <option value="UPI">UPI</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Cash">Cash</option>
+              ${cardOptions ? `<optgroup label="Credit Cards (auto-updates balance)">${cardOptions}</optgroup>` : ''}
+            </select>
             <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-xs font-semibold">+ Add</button>
             <input id="wsp-notes" type="text" placeholder="Notes (optional)" class="sm:col-span-6 rounded-xl px-3 py-2 text-xs money-pill-input" />
           </form>
