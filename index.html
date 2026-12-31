@@ -436,6 +436,31 @@
     #sidebar {
       transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @media (max-width: 1023px) {
+      #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: 17.5rem;
+        max-width: 82vw;
+        padding: 0.75rem;
+        transform: translateX(-105%);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+      body.mobile-menu-open #sidebar {
+        transform: translateX(0);
+        pointer-events: auto;
+      }
+      #sidebar > div {
+        overflow-y: auto;
+      }
+      #mobile-nav {
+        grid-template-columns: 1fr !important;
+      }
+    }
     @media (min-width: 1024px) {
       body.sidebar-collapsed #sidebar {
         width: 4.9rem;
@@ -820,6 +845,7 @@
           <input id="gsheet-token-input" type="password" placeholder="Secret token (optional)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <div class="flex items-center gap-2">
             <button type="button" onclick="syncToGoogleSheet('full_monthly')" class="accent-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold">Push Full</button>
+            <button type="button" onclick="syncWellnessDailyLog()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Push Wellness</button>
             <button type="button" onclick="pullFromGoogleSheet('full_monthly')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull</button>
             <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Push Wealth</button>
           </div>
@@ -918,6 +944,9 @@
 
   <!-- App Shell -->
   <div id="app-shell" class="relative z-10 min-h-screen flex flex-col lg:flex-row p-3 sm:p-5 gap-4 sm:gap-5 max-w-[1440px] mx-auto">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-50 hidden lg:hidden" onclick="closeMobileMenu()"></div>
+
     <!-- Sidebar -->
     <aside id="sidebar" class="w-full lg:w-64 shrink-0 lg:h-full">
       <div class="glass-strong rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between">
@@ -927,6 +956,15 @@
               <h1 class="font-serif text-xl font-bold leading-tight">Hearth &amp; Hour</h1>
               <p class="text-xs text-muted">Sanctuary Planner</p>
             </div>
+            <button
+              type="button"
+              onclick="closeMobileMenu()"
+              class="lg:hidden w-8 h-8 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center transition shrink-0 text-sm font-bold"
+              title="Close menu"
+              aria-label="Close menu"
+            >
+              ✕
+            </button>
             <button
               id="sidebar-collapse-btn"
               type="button"
@@ -1003,9 +1041,25 @@
     <main id="main-shell" class="flex-1 min-w-0 space-y-5">
       <!-- Top Header -->
       <header class="glass-strong rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p id="date-text" class="text-xs font-semibold uppercase tracking-wider text-muted">Loading date…</p>
-          <h2 id="greeting-text" class="font-serif text-2xl sm:text-3xl font-bold mt-0.5">Good Afternoon ♡</h2>
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="lg:hidden w-10 h-10 rounded-2xl border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center transition shrink-0"
+            title="Open menu"
+            aria-label="Open menu"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <p id="date-text" class="text-xs font-semibold uppercase tracking-wider text-muted">Loading date…</p>
+            <h2 id="greeting-text" class="font-serif text-2xl sm:text-3xl font-bold mt-0.5 truncate">Good Afternoon ♡</h2>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -1846,7 +1900,9 @@
             <input id="inv-qty" type="number" min="0" value="1" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
             <input id="inv-unit" type="text" placeholder="Unit (pcs)" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
             <input id="inv-min" type="number" min="0" value="1" title="Restock threshold" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
-            <input id="inv-note" type="text" placeholder="Brand / shelf note" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-exp" type="date" title="Expiry date (optional)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-shelf" type="text" placeholder="Shelf life (e.g., 12m, 2 yrs)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-note" type="text" placeholder="Brand / shelf note" class="lg:col-span-10 rounded-xl px-3 py-2 text-sm" />
             <button type="submit" class="lg:col-span-2 accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Add Stock</button>
           </form>
 
@@ -2085,36 +2141,69 @@
       },
       wealth360: {
         accounts: [
-          { id: 'wa1', name: 'Primary Salary Account', type: 'Savings Bank', institution: 'HDFC Bank', balance: 45000, updatedAt: new Date().toISOString().slice(0, 10), notes: 'Main spending & bills' },
-          { id: 'wa2', name: 'Cash & Wallet', type: 'Cash', institution: 'Physical / UPI', balance: 3500, updatedAt: new Date().toISOString().slice(0, 10), notes: 'Emergency pocket cash' },
+          { id: 'wa1', name: 'Primary Salary Account', type: 'Savings Bank', institution: 'HSBC Bank', balance: 0, updatedAt: '2026-12-28', notes: 'Salary & monthly bills' },
+          { id: 'wa2', name: 'Daily Spend Account', type: 'Savings Bank', institution: 'Federal Bank - Jupiter', balance: 0, updatedAt: '2026-12-28', notes: 'UPI / everyday expenses' },
+          { id: 'wa3', name: 'Emergency Cash', type: 'Savings Bank', institution: 'DCB Bank - Niyo', balance: 0, updatedAt: '2026-12-28', notes: 'Physical cash reserve' },
+          { id: 'wa4', name: 'UPI Lite / Wallet', type: 'Wallet', institution: 'Scapia / Tata Neu / BHIM', balance: 0, updatedAt: '2026-12-28', notes: 'Small quick spends' },
+          { id: 'wa5', name: 'FD - Savings', type: 'FD/Liquid', institution: 'Ujjivan Small Finance Bank', balance: 0, updatedAt: '2026-12-28', notes: '' },
+          { id: 'wa6', name: 'FD - Savings', type: 'FD/Liquid', institution: 'Unity Small Finance Bank', balance: 0, updatedAt: '2026-12-28', notes: '' },
+          { id: 'wa7', name: 'Scheme - Savings', type: 'Savings Bank', institution: 'Post Office Savings Bank', balance: 0, updatedAt: '2026-12-28', notes: '' },
+          { id: 'wa8', name: 'PPF - Savings', type: 'Savings Bank', institution: 'SBI', balance: 0, updatedAt: '2026-12-28', notes: '' },
+          { id: 'wa9', name: 'Old Salary Account', type: 'Checking', institution: 'DBS', balance: 0, updatedAt: '2026-12-28', notes: '' },
         ],
         creditCards: [
-          { id: 'wc1', name: 'Rewards Credit Card', issuer: 'HDFC Bank', limit: 100000, balance: 12400, dueDate: '2027-01-05', status: 'Active' },
+          { id: 'wc1', name: 'HPCL BobCard Rupay', issuer: 'BOBCARD', limit: 100000, balance: 0, dueDate: '2027-01-05', status: 'Active' },
+          { id: 'wc2', name: 'Axis MyZone Rupay', issuer: 'AXIS', limit: 0, balance: 844.21, dueDate: '2026-12-31', status: 'Active' },
+          { id: 'wc3', name: 'Axis Neo Rupay', issuer: 'AXIS', limit: 136000, balance: 672.01, dueDate: '2027-01-11', status: 'Active' },
+          { id: 'wc4', name: 'Axis Indigo Rupay', issuer: 'AXIS', limit: 0, balance: 0, dueDate: '2026-12-31', status: 'Active' },
+          { id: 'wc5', name: 'ICICI Amazon Pay VISA', issuer: 'ICICI', limitGroup: 'ICICI', limit: 70000, balance: 439, dueDate: '2026-12-31', status: 'Active' },
+          { id: 'wc6', name: 'ICICI Coral Rupay', issuer: 'ICICI', limitGroup: 'ICICI', limit: 70000, balance: 0, dueDate: '2026-12-31', status: 'Active' },
+          { id: 'wc7', name: 'UNI Rupay', issuer: 'YES BANK', limitGroup: 'UNI', limit: 85000, balance: 0, dueDate: '2027-01-14', status: 'Active' },
+          { id: 'wc8', name: 'UNI Master Card', issuer: 'YES BANK', limitGroup: 'UNI', limit: 85000, balance: 0, dueDate: '2027-01-15', status: 'Active' },
+          { id: 'wc9', name: 'CSB Edge Rupay', issuer: 'FEDERAL BANK', limit: 150000, balance: 1782.08, dueDate: '2026-12-31', status: 'Active' },
+          { id: 'wc10', name: 'Onecard VISA', issuer: 'BOBCARD', limit: 150000, balance: 191, dueDate: '2027-01-08', status: 'Active' },
+          { id: 'wc11', name: 'Scapia Rupay', issuer: 'FEDERAL BANK', limitGroup: 'Scapia', limit: 0, balance: 0, dueDate: '', status: 'Active' },
+          { id: 'wc12', name: 'Scapia VISA', issuer: 'FEDERAL BANK', limitGroup: 'Scapia', limit: 0, balance: 0, dueDate: '', status: 'Active' },
         ],
         investments: [
-          { id: 'wi1', name: 'Nifty 50 Index Fund', assetClass: 'Mutual Fund', platform: 'Zerodha Coin', invested: 50000, currentValue: 58500, notes: 'Monthly SIP' },
-          { id: 'wi2', name: 'Sovereign Gold Bond', assetClass: 'Gold', platform: 'RBI / Broker', invested: 20000, currentValue: 23400, notes: 'Long term' },
+          { id: 'wi1', name: 'DSP Multi Asset Allocation Fund', assetClass: 'Mutual Fund', platform: 'FundsIndia Wealth', invested: 49998, currentValue: 49509.99, notes: 'Long-term core' },
+          { id: 'wi2', name: 'Nippon India Growth Mid Cap Fund', assetClass: 'Mutual Fund', platform: 'FundsIndia Wealth', invested: 69995, currentValue: 67327.27, notes: 'Long-term core' },
+          { id: 'wi3', name: 'Jio Platforms', assetClass: 'Stocks', platform: 'Groww', invested: 13428, currentValue: 16297.20, notes: 'Long-term core' },
+          { id: 'wi4', name: 'Zensar Technologies', assetClass: 'Stocks', platform: 'Groww', invested: 42900, currentValue: 41501.25, notes: 'Long-term core' },
+          { id: 'wi5', name: 'EPF / PPF', assetClass: 'Retirement', platform: 'EPFO / Bank', invested: 0, currentValue: 0, notes: 'Tax-saving' },
+          { id: 'wi6', name: 'Sovereign Gold / ETF', assetClass: 'Gold', platform: 'Broker', invested: 0, currentValue: 0, notes: 'Hedge' },
+          { id: 'wi7', name: 'Fixed Deposit', assetClass: 'FD', platform: 'Bank', invested: 0, currentValue: 0, notes: 'Safe yield' },
+          { id: 'wi8', name: 'MacBook', assetClass: 'Physical Asset', platform: 'Personal', invested: 220000, currentValue: 220000, notes: 'Purchased from earnings' },
+          { id: 'wi9', name: '1gm Gold Coin', assetClass: 'Gold', platform: 'Personal', invested: 8000, currentValue: 8000, notes: 'Purchased from earnings' },
+          { id: 'wi10', name: 'Scooty', assetClass: 'Physical Asset', platform: 'Personal', invested: 110000, currentValue: 110000, notes: 'Purchased from earnings' },
         ],
         savings: [
-          { id: 'ws1', goal: 'Emergency Fund', target: 150000, saved: 65000, targetDate: '2027-06-30', account: 'Primary Salary Account' },
-          { id: 'ws2', goal: 'Travel Fund', target: 60000, saved: 18000, targetDate: '2027-12-01', account: 'Primary Salary Account' },
+          { id: 'ws1', goal: 'Emergency Fund (6 mo)', target: 150000, saved: 100000, targetDate: '2027-06-30', account: 'Primary Savings' },
+          { id: 'ws2', goal: 'Travel Fund', target: 50000, saved: 0, targetDate: '2027-05-01', account: 'Savings Pot' },
+          { id: 'ws3', goal: 'Festive / Gifting', target: 25000, saved: 0, targetDate: '2027-10-31', account: 'Savings Pot' },
         ],
         income: [
-          { id: 'win1', date: new Date().toISOString().slice(0, 10), source: 'Monthly Salary', category: 'Salary', amount: 65000, account: 'Primary Salary Account', recurring: 'Yes' },
-          { id: 'win2', date: new Date().toISOString().slice(0, 10), source: 'Mobile & Internet Allowance', category: 'Allowance', amount: 1500, account: 'Primary Salary Account', recurring: 'Yes' },
+          { id: 'win1', date: '2027-01-01', source: 'Monthly Salary', category: 'Salary', amount: 52597, account: 'Primary Salary Account', recurring: 'Yes' },
+          { id: 'win2', date: '2027-01-01', source: 'Mobile & Internet Allowance', category: 'Allowance', amount: 0, account: 'Primary Salary Account', recurring: 'Yes' },
+          { id: 'win3', date: '2027-01-01', source: 'Food Coupon', category: 'Allowance', amount: 2200, account: 'Pluxxe Card', recurring: 'Yes' },
+          { id: 'win4', date: '2026-12-15', source: 'Interest / Dividend', category: 'Passive', amount: 0, account: 'Primary Salary Account', recurring: 'No' },
         ],
-        bills: [],
-        spends: [],
+        bills: [
+          { id: 'wb1', name: 'Rent', category: 'Housing', amount: 10500, dueDate: '2027-01-01', status: 'Due', autoPay: 'No' },
+          { id: 'wb2', name: 'Electricity', category: 'Utilities', amount: 0, dueDate: '2027-01-10', status: 'Due', autoPay: 'No' },
+          { id: 'wb3', name: 'Mobile & Internet', category: 'Utilities', amount: 0, dueDate: '2027-01-05', status: 'Due', autoPay: 'Yes' },
+          { id: 'wb4', name: 'Cloud/App Subscriptions', category: 'Subscriptions', amount: 0, dueDate: '2027-01-12', status: 'Due', autoPay: 'Yes' },
+          { id: 'wb5', name: 'Savings', category: 'Savings', amount: 30000, dueDate: '', status: 'Due', autoPay: 'No' },
+        ],
+        spends: [
+          { id: 'wsp1', date: '2026-12-28', desc: 'Groceries & veggies', category: 'Food', amount: 0, method: 'UPI/Debit', notes: '' },
+          { id: 'wsp2', date: '2026-12-28', desc: 'Metro / Auto', category: 'Getting around', amount: 0, method: 'UPI/Wallet', notes: '' },
+        ],
       },
       calendar: {
         mode: 'week',
-        anchorDate: '2026-12-28',
-        events: [
-          { id: 'c1', title: 'Sprint review & deck', date: '2026-12-28', hour: '10', duration: 2, tag: 'work', emoji: '💼' },
-          { id: 'c2', title: 'Coffee with Nora', date: '2026-12-29', hour: '11', duration: 1, tag: 'special', emoji: '✨' },
-          { id: 'c3', title: 'Year-End Leave', date: '2026-12-30', hour: 'all-day', duration: 1, tag: 'leave', emoji: '🌿' },
-          { id: 'c4', title: 'New Year Holiday', date: '2027-01-01', hour: 'all-day', duration: 1, tag: 'holiday', emoji: '🎉' },
-        ],
+        anchorDate: new Date().toISOString().slice(0, 10),
+        events: [],
       },
       books: [
         { id: 'b1', title: 'Atomic Habits — James Clear', done: false },
@@ -2148,6 +2237,11 @@
           kitchen: { ...structuredClone(DEFAULT_STATE.kitchen), ...(parsed.kitchen || {}), recipes: Array.isArray(parsed.kitchen?.recipes) ? parsed.kitchen.recipes : structuredClone(DEFAULT_STATE.kitchen.recipes) },
           inventory: Array.isArray(parsed.inventory) ? parsed.inventory : structuredClone(DEFAULT_STATE.inventory),
           money: { ...structuredClone(DEFAULT_STATE.money), ...(parsed.money || {}) },
+          calendar: {
+            ...structuredClone(DEFAULT_STATE.calendar),
+            ...(parsed.calendar || {}),
+            events: Array.isArray(parsed.calendar?.events) ? parsed.calendar.events : [],
+          },
           wealth360: {
             ...structuredClone(DEFAULT_STATE.wealth360),
             ...(parsed.wealth360 || {}),
@@ -2457,6 +2551,7 @@
     let bgStorageMode = 'indexeddb';
     const customBgUrls = {};
     const memoryBgFallback = {};
+    const localVideoObjectUrls = {};
 
     function detectTimeOfDay() {
       const h = new Date().getHours();
@@ -2678,6 +2773,21 @@
     /* ======================================================
        NAVIGATION & FOCUS MODE
     ====================================================== */
+    function openMobileMenu() {
+      document.body.classList.add('mobile-menu-open');
+      document.getElementById('mobile-sidebar-backdrop')?.classList.remove('hidden');
+    }
+
+    function closeMobileMenu() {
+      document.body.classList.remove('mobile-menu-open');
+      document.getElementById('mobile-sidebar-backdrop')?.classList.add('hidden');
+    }
+
+    function toggleMobileMenu() {
+      if (document.body.classList.contains('mobile-menu-open')) closeMobileMenu();
+      else openMobileMenu();
+    }
+
     function switchView(view) {
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
       const target = document.getElementById(`view-${view}`);
@@ -2685,6 +2795,7 @@
       document.querySelectorAll('.nav-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.view === view);
       });
+      closeMobileMenu();
     }
 
     function toggleFocusMode() {
@@ -2900,6 +3011,29 @@
               msg: `You've got ${pTotal - pDone} top ${pTotal - pDone === 1 ? 'priority' : 'priorities'} left. One tiny step at a time, you've totally got this.`,
               action: '',
               cta: '',
+            });
+          }
+
+          // 2027 No-Buy Goal: Cosmetics, Skincare & Body Washes
+          const noBuySpends = (state.wealth360?.spends || []).filter((s) => {
+            const text = `${s.desc || ''} ${s.notes || ''} ${s.category || ''}`.toLowerCase();
+            return /cosmetic|makeup|skincare|skin care|serum|moisturiz|cleanser|toner|sunscreen|spf|lip|mascara|foundation|blush|body\s*wash|shower\s*gel|lotion/.test(text);
+          });
+          const noBuyTotal = noBuySpends.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+          if (noBuyTotal > 0) {
+            reminders.push({
+              icon: '🛑',
+              msg: `2027 No-Buy Alert! Looks like ${formatMoney(noBuyTotal)} went toward cosmetics/skincare/body wash. Remember—you already have plenty stocked up!`,
+              action: "switchView('inventory')",
+              cta: 'Check Inventory',
+              warn: true,
+            });
+          } else {
+            reminders.push({
+              icon: '🧴',
+              msg: `2027 No-Buy Goal: ₹0 spent on cosmetics, skincare & body washes so far! Use up what you already own before buying anything new.`,
+              action: "switchView('inventory')",
+              cta: 'View Stock',
             });
           }
 
@@ -3597,15 +3731,17 @@
     }
 
     async function hydrateGuideImages() {}
-    async function hydrateVideoGuides() {
+    async function hydrateVideoGuides(onlySlot = null) {
       const media = ensureMediaUrls();
-      ['dura', 'zumba2'].forEach((slot) => {
+      const slots = onlySlot ? [onlySlot] : ['dura', 'zumba2'];
+      slots.forEach((slot) => {
         const wrap = document.getElementById(`${slot}-video-player-wrap`);
         const urlInput = document.getElementById(`${slot}-video-url`);
         const cloudUrl = media.videos[slot];
         const manualUrl = state.gym?.videoUrls?.[slot];
-        const src = cloudUrl || manualUrl || '';
-        if (urlInput && manualUrl) urlInput.value = manualUrl;
+        const localUrl = localVideoObjectUrls[slot];
+        const src = localUrl || cloudUrl || manualUrl || '';
+        if (urlInput && manualUrl !== undefined && document.activeElement !== urlInput) urlInput.value = manualUrl || '';
         if (!wrap) return;
         if (!src) {
           wrap.innerHTML = `<p class="text-xs text-white/60 px-4 text-center">No video uploaded yet</p>`;
@@ -3628,15 +3764,17 @@
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
       if (!file) return;
-      const wrap = document.getElementById(`${slot}-video-player-wrap`);
+      if (localVideoObjectUrls[slot]) URL.revokeObjectURL(localVideoObjectUrls[slot]);
       const localUrl = URL.createObjectURL(file);
+      localVideoObjectUrls[slot] = localUrl;
+      const wrap = document.getElementById(`${slot}-video-player-wrap`);
       if (wrap) wrap.innerHTML = `<video src="${localUrl}" controls class="w-full max-h-[260px] object-contain"></video>`;
       if (firebaseUser) {
         showToast(`Uploading ${label} to cloud…`);
         const cloudUrl = await uploadMediaToStorage('videos', slot, file);
         if (cloudUrl) {
           showToast(`Saved ${label} to Firebase Storage`);
-          hydrateVideoGuides();
+          hydrateVideoGuides(slot);
         } else {
           showToast(`Playing ${label} locally (cloud upload failed)`);
         }
@@ -3645,19 +3783,27 @@
       }
     }
     async function clearVideoSlot(slot) {
+      if (localVideoObjectUrls[slot]) {
+        URL.revokeObjectURL(localVideoObjectUrls[slot]);
+        delete localVideoObjectUrls[slot];
+      }
       await deleteMediaFromStorage('videos', slot);
       if (state.gym?.videoUrls) state.gym.videoUrls[slot] = '';
       saveState();
-      hydrateVideoGuides();
+      hydrateVideoGuides(slot);
       showToast('Video cleared');
     }
     function saveVideoUrl(slot) {
       const url = (document.getElementById(`${slot}-video-url`)?.value || '').trim();
+      if (localVideoObjectUrls[slot]) {
+        URL.revokeObjectURL(localVideoObjectUrls[slot]);
+        delete localVideoObjectUrls[slot];
+      }
       state.gym = state.gym || {};
       state.gym.videoUrls = state.gym.videoUrls || {};
       state.gym.videoUrls[slot] = url;
       saveState();
-      hydrateVideoGuides();
+      hydrateVideoGuides(slot);
       showToast('Video URL saved');
     }
 
@@ -4161,6 +4307,8 @@
         qty: Math.max(0, Number(document.getElementById('inv-qty')?.value) || 0),
         unit: (document.getElementById('inv-unit')?.value || '').trim() || 'pcs',
         minQty: Math.max(0, Number(document.getElementById('inv-min')?.value) || 0),
+        expDate: (document.getElementById('inv-exp')?.value || '').trim(),
+        shelfLife: (document.getElementById('inv-shelf')?.value || '').trim(),
         note: (document.getElementById('inv-note')?.value || '').trim(),
       });
       e.target.reset(); saveState(); renderInventory(); showToast(`Added ${name}`);
@@ -4196,8 +4344,16 @@
       if (drawerTitle) drawerTitle.textContent = query ? `Search Results (${filtered.length})` : `${iconMap[drawerCategory] || '📦'} ${drawerCategory} Drawer`;
       listEl.innerHTML = filtered.length ? filtered.map((item) => {
         const qty = Number(item.qty || 0), minQty = Number(item.minQty || 0), isLow = qty <= minQty;
+        let expBadge = '';
+        if (item.expDate) {
+          const daysLeft = Math.ceil((parseIsoDate(item.expDate) - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
+          if (daysLeft < 0) expBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-600">Expired</span>`;
+          else if (daysLeft <= 30) expBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-400/25 text-amber-800">Exp in ${daysLeft}d</span>`;
+          else expBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-black/5 text-muted">Exp: ${escapeHtml(item.expDate)}</span>`;
+        }
+        const shelfText = item.shelfLife ? ` · Shelf life: ${escapeHtml(item.shelfLife)}` : '';
         return `<div class="p-4 rounded-2xl glass-strong border ${isLow ? 'border-rose-400/70' : 'border-emerald-500/35'} flex items-center justify-between gap-3">
-          <div class="min-w-0 space-y-1"><span class="text-xs font-bold px-2 py-0.5 rounded-lg accent-soft-bg">${iconMap[item.category] || '📦'} ${escapeHtml(item.category)}</span><p class="text-sm font-bold truncate">${escapeHtml(item.name)}</p><p class="text-[11px] text-muted truncate">Keep ≥ ${minQty} ${escapeHtml(item.unit || 'pcs')}${item.note ? ` · ${escapeHtml(item.note)}` : ''}</p></div>
+          <div class="min-w-0 space-y-1"><div class="flex flex-wrap items-center gap-1"><span class="text-xs font-bold px-2 py-0.5 rounded-lg accent-soft-bg">${iconMap[item.category] || '📦'} ${escapeHtml(item.category)}</span>${expBadge}</div><p class="text-sm font-bold truncate">${escapeHtml(item.name)}</p><p class="text-[11px] text-muted truncate">Keep ≥ ${minQty} ${escapeHtml(item.unit || 'pcs')}${shelfText}${item.note ? ` · ${escapeHtml(item.note)}` : ''}</p></div>
           <div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="adjustInventoryQty('${item.id}', -1)" class="w-7 h-7 rounded-lg border border-[var(--glass-border)] text-xs font-bold">−</button><span class="min-w-[3rem] text-center text-xs font-bold px-2 py-1 rounded-lg bg-black/5">${qty} ${escapeHtml(item.unit || 'pcs')}</span><button type="button" onclick="adjustInventoryQty('${item.id}', 1)" class="w-7 h-7 rounded-lg accent-btn text-xs font-bold">+</button><button type="button" onclick="deleteInventoryItem('${item.id}')" class="ml-1 text-xs text-muted hover:text-rose-500">✕</button></div>
         </div>`;
       }).join('') : '<p class="md:col-span-2 text-sm text-muted py-6 text-center">No items in this drawer match your filter.</p>';
@@ -4246,11 +4402,43 @@
       showToast('Fresh month started — bills reset to Due & spends cleared');
     }
 
+    function getCardLimitMetrics(card, allCards = ensureWealth360().creditCards) {
+      const group = card.limitGroup || (/^icici/i.test(card.name || '') ? 'ICICI' : /^uni\b/i.test(card.name || '') ? 'UNI' : /^scapia/i.test(card.name || '') ? 'Scapia' : '');
+      if (!group) {
+        const lim = Number(card.limit) || 0;
+        const bal = Number(card.balance) || 0;
+        return { limit: lim, used: bal, available: Math.max(0, lim - bal), util: lim > 0 ? ((bal / lim) * 100).toFixed(1) : '0.0', shared: false, group: '' };
+      }
+      const peers = allCards.filter((c) => {
+        const cg = c.limitGroup || (/^icici/i.test(c.name || '') ? 'ICICI' : /^uni\b/i.test(c.name || '') ? 'UNI' : /^scapia/i.test(c.name || '') ? 'Scapia' : '');
+        return cg === group;
+      });
+      const sharedLimit = peers.reduce((m, c) => Math.max(m, Number(c.limit) || 0), 0);
+      const sharedUsed = peers.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+      return {
+        limit: sharedLimit,
+        used: sharedUsed,
+        available: Math.max(0, sharedLimit - sharedUsed),
+        util: sharedLimit > 0 ? ((sharedUsed / sharedLimit) * 100).toFixed(1) : '0.0',
+        shared: peers.length > 1,
+        group,
+      };
+    }
+
     function computeWealthTotals() {
       const w = ensureWealth360();
       const liquidAccounts = w.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
       const cardDebt = w.creditCards.reduce((s, c) => s + (Number(c.balance) || 0), 0);
-      const cardLimit = w.creditCards.reduce((s, c) => s + (Number(c.limit) || 0), 0);
+      const seenGroups = new Set();
+      const cardLimit = w.creditCards.reduce((s, c) => {
+        const m = getCardLimitMetrics(c, w.creditCards);
+        if (m.group) {
+          if (seenGroups.has(m.group)) return s;
+          seenGroups.add(m.group);
+          return s + m.limit;
+        }
+        return s + m.limit;
+      }, 0);
       const investmentsValue = w.investments.reduce((s, i) => s + (Number(i.currentValue) || 0), 0);
       const investmentsCost = w.investments.reduce((s, i) => s + (Number(i.invested) || 0), 0);
       const savingsTotal = w.savings.reduce((s, g) => s + (Number(g.saved) || 0), 0);
@@ -4258,7 +4446,7 @@
       const billsPaid = w.bills.filter((b) => b.status === 'Paid').reduce((s, b) => s + (Number(b.amount) || 0), 0);
       const billsDue = w.bills.filter((b) => b.status !== 'Paid').reduce((s, b) => s + (Number(b.amount) || 0), 0);
       const totalSpends = w.spends.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const netWorth = liquidAccounts + investmentsValue - cardDebt;
+      const netWorth = liquidAccounts + investmentsValue + savingsTotal - cardDebt;
       const cashFlowLeft = totalIncome - billsPaid - billsDue - totalSpends;
       return { liquidAccounts, cardDebt, cardLimit, investmentsValue, investmentsCost, savingsTotal, totalIncome, billsPaid, billsDue, totalSpends, netWorth, cashFlowLeft };
     }
@@ -4353,6 +4541,17 @@
       const order = ['Due', 'Paid', 'Overdue'];
       b.status = order[(order.indexOf(b.status) + 1) % order.length];
       saveState(); renderWealth();
+    }
+
+    function markW360CardPaid(id) {
+      const c = ensureWealth360().creditCards.find((x) => x.id === id);
+      if (!c) return;
+      c.balance = 0;
+      c.status = 'Paid Off';
+      saveState();
+      renderWealth();
+      renderTodayDashboard();
+      showToast(`${c.name} marked Paid — full limit available`);
     }
 
     function addW360Spend(e) {
@@ -4547,12 +4746,24 @@
           ['Left Over Cash Flow', t.cashFlowLeft],
         ],
         Accounts: [['Account Name', 'Type', 'Institution', 'Balance (INR)', 'Last Updated', 'Notes'], ...w.accounts.map((a) => [a.name, a.type, a.institution, a.balance, a.updatedAt, a.notes || ''])],
-        'Credit Cards': [['Card Name', 'Issuer', 'Limit (INR)', 'Balance (INR)', 'Due Date', 'Status'], ...w.creditCards.map((c) => [c.name, c.issuer, c.limit, c.balance, c.dueDate || '', c.status || 'Active'])],
-        Investments: [['Asset', 'Class', 'Platform', 'Invested (INR)', 'Current Value (INR)', 'Notes'], ...w.investments.map((i) => [i.name, i.assetClass, i.platform, i.invested, i.currentValue, i.notes || ''])],
-        Savings: [['Goal', 'Target (INR)', 'Saved (INR)', 'Target Date', 'Account'], ...w.savings.map((s) => [s.goal, s.target, s.saved, s.targetDate || '', s.account || ''])],
-        Income: [['Date', 'Source', 'Category', 'Amount (INR)', 'Account', 'Recurring'], ...w.income.map((x) => [x.date, x.source, x.category, x.amount, x.account || '', x.recurring || 'No'])],
-        Bills: [['Bill Name', 'Category', 'Amount (INR)', 'Due Date', 'Status', 'Auto-Pay'], ...w.bills.map((b) => [b.name, b.category || 'Fixed', b.amount, b.dueDate || '', b.status || 'Due', b.autoPay || 'No'])],
-        Spends: [['Date', 'Description', 'Category', 'Amount (INR)', 'Method', 'Notes'], ...w.spends.map((s) => [s.date, s.desc, s.category, s.amount, s.method || 'UPI', s.notes || ''])],
+        'Credit Cards': [['Card Name', 'Issuer', 'Credit Limit (INR)', 'Current Balance (INR)', 'Available (INR)', 'Utilization %', 'Due Date', 'Status'], ...w.creditCards.map((c) => {
+          const lim = Number(c.limit) || 0;
+          const bal = Number(c.balance) || 0;
+          return [c.name, c.issuer, lim, bal, Math.max(0, lim - bal), lim > 0 ? Number(((bal / lim) * 100).toFixed(1)) : 0, c.dueDate || '', c.status || 'Active'];
+        })],
+        Investments: [['Asset / Holding', 'Asset Class', 'Platform', 'Invested Amount (INR)', 'Current Value (INR)', 'Gain / Loss (INR)', 'Return %', 'Notes'], ...w.investments.map((i) => {
+          const inv = Number(i.invested) || 0;
+          const cur = Number(i.currentValue) || 0;
+          return [i.name, i.assetClass, i.platform, inv, cur, cur - inv, inv > 0 ? Number((((cur - inv) / inv) * 100).toFixed(1)) : 0, i.notes || ''];
+        })],
+        Savings: [['Goal Name', 'Target Amount (INR)', 'Saved So Far (INR)', 'Remaining (INR)', 'Progress %', 'Target Date', 'Linked Account'], ...w.savings.map((s) => {
+          const tgt = Number(s.target) || 0;
+          const sav = Number(s.saved) || 0;
+          return [s.goal, tgt, sav, Math.max(0, tgt - sav), tgt > 0 ? Number(((sav / tgt) * 100).toFixed(1)) : 0, s.targetDate || '', s.account || ''];
+        })],
+        Income: [['Date', 'Source / Description', 'Category', 'Amount (INR)', 'Account', 'Recurring?'], ...w.income.map((x) => [x.date, x.source, x.category, x.amount, x.account || '', x.recurring || 'No'])],
+        Bills: [['Bill Name', 'Category', 'Amount (INR)', 'Due Date', 'Status', 'Auto-Pay?'], ...w.bills.map((b) => [b.name, b.category || 'Fixed', b.amount, b.dueDate || '', b.status || 'Due', b.autoPay || 'No'])],
+        Spends: [['Date', 'Description', 'Category', 'Amount (INR)', 'Payment Method', 'Notes'], ...w.spends.map((s) => [s.date, s.desc, s.category, s.amount, s.method || 'UPI', s.notes || ''])],
       };
     }
 
@@ -4593,6 +4804,97 @@
       } catch (err) {
         if (statusEl) statusEl.textContent = `Sync failed: ${err.message || 'Check URL & deployment'}`;
         showToast(`Sheet sync failed: ${err.message || 'Check URL'}`);
+      }
+    }
+
+    function buildWellnessDailyLogRows() {
+      const dateSet = new Set([toIsoDate(new Date())]);
+      (state.habits || []).forEach((h) => Object.keys(h.log || {}).forEach((d) => dateSet.add(d)));
+      (state.trackers?.sleepLogs || []).forEach((s) => { if (s.date) dateSet.add(s.date); });
+      (state.gym?.sessions || []).forEach((g) => { if (g.date) dateSet.add(g.date); });
+
+      const todayIso = toIsoDate(new Date());
+      const goalGlasses = Math.max(1, Number(state.trackers?.hydrationGoal) || 8);
+      const todayGlasses = Number(state.trackers?.hydrationGlasses) || 0;
+
+      const findHabitChecked = (regex, iso) => (state.habits || []).some((h) => regex.test(h.name || '') && Boolean(h.log?.[iso]));
+
+      return Array.from(dateSet).sort().map((iso) => {
+        const gymToday = (state.gym?.sessions || []).filter((g) => g.date === iso);
+        const sleepEntry = (state.trackers?.sleepLogs || []).find((s) => s.date === iso);
+        const [y, m, d] = iso.split('-').map(Number);
+        const periodKey = `${y}-${m}-${d}`;
+        const periodVal = state.periodTracker?.entries?.[periodKey] || '';
+        const doExercise = gymToday.length > 0 || findHabitChecked(/exercise|workout|gym|move/i, iso);
+        const wakeUp6am = findHabitChecked(/wake|6\s*am|morning/i, iso);
+        const isToday = iso === todayIso;
+        const waterLiters = isToday ? Number(((todayGlasses / goalGlasses) * 2.5).toFixed(2)) : 0;
+        const hydrationGoal = isToday ? (todayGlasses >= goalGlasses) : findHabitChecked(/hydrat|water/i, iso);
+        const exerciseText = gymToday.map((g) => g.exercise).join(' ').toLowerCase();
+        const exerciseType = !doExercise
+          ? 'Rest'
+          : /run|jog|sprint/.test(exerciseText)
+            ? 'Running'
+            : /yoga|stretch|pilates/.test(exerciseText)
+              ? 'Yoga'
+              : /walk|steps/.test(exerciseText)
+                ? 'Walking'
+                : /cycl|bike/.test(exerciseText)
+                  ? 'Cycling'
+                  : 'Strength';
+        const rawQuality = sleepEntry ? (sleepEntry.quality || '') : '';
+        const sleepQualityMap = { Restful: 'Great', Good: 'Good', Light: 'Fair', Groggy: 'Poor' };
+        const sleepQuality = sleepQualityMap[rawQuality] || rawQuality;
+        const allowedPeriod = { spotting: 'Spotting', light: 'Light', medium: 'Medium', heavy: 'Heavy' };
+        const periodCycle = allowedPeriod[String(periodVal).toLowerCase()] || 'None';
+
+        return {
+          date: iso,
+          doExercise,
+          wakeUp6am,
+          hydrationGoal,
+          waterLiters,
+          exerciseType,
+          sleepHours: sleepEntry ? Number(sleepEntry.hours) || 0 : 0,
+          sleepQuality,
+          periodCycle,
+          notes: '',
+        };
+      });
+    }
+
+    async function syncWellnessDailyLog() {
+      const url = (state.gsheetUrl || document.getElementById('gsheet-url-input')?.value || '').trim();
+      const token = (state.gsheetToken || document.getElementById('gsheet-token-input')?.value || '').trim();
+      const statusEl = document.getElementById('gsheet-status-text');
+      if (!url) {
+        openSettingsDrawer();
+        return showToast('Paste your Apps Script Web App URL in Settings');
+      }
+      const dailyLogRows = buildWellnessDailyLogRows();
+      const habitsSetupRows = (state.habits || []).map((h) => ({
+        name: h.name,
+        type: 'Build',
+        identity: '',
+        anchorHabit: '',
+        dailyTarget: '',
+        status: 'Active',
+      }));
+      try {
+        if (statusEl) statusEl.textContent = 'Syncing Wellness Daily Log…';
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ type: 'habits_daily_log', token, dailyLogRows, habitsSetupRows }),
+        });
+        const data = await resp.json();
+        if (!data || !data.ok) throw new Error(data?.error || 'Apps Script returned an error');
+        const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (statusEl) statusEl.textContent = `Wellness synced (${dailyLogRows.length} days) at ${stamp}`;
+        showToast(`Synced ${dailyLogRows.length} days to 2027 Wellness Sheet`);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Wellness sync failed: ${err.message || 'Check URL'}`;
+        showToast(`Wellness sync failed: ${err.message || 'Check URL'}`);
       }
     }
 
@@ -4738,7 +5040,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-black/5 text-xs">
               <div><p class="font-bold text-sm">${escapeHtml(a.name)}</p><p class="text-muted">${escapeHtml(a.type)} · ${escapeHtml(a.institution || '')} ${a.notes ? `· ${escapeHtml(a.notes)}` : ''}</p></div>
               <div class="flex items-center gap-2">
-                <input type="number" step="0.01" value="${a.balance}" onchange="adjustW360Field('accounts','${a.id}','balance',this.value)" class="w-28 rounded-lg px-2 py-1 text-right font-bold money-pill-input" />
+                <input type="number" step="0.01" value="${a.balance}" onchange="adjustW360Field('accounts','${a.id}','balance',this.value)" class="w-28 rounded-lg px-2 py-1 text-xs font-bold text-right money-pill-input" />
                 <button type="button" onclick="deleteW360Item('accounts','${a.id}')" class="text-muted hover:text-rose-500">✕</button>
               </div>
             </div>`).join('') || '<p class="text-xs text-muted text-center py-4">No accounts yet.</p>'}</div>`;
@@ -4747,17 +5049,30 @@
           <form onsubmit="addW360Card(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
             <input id="wc-name" type="text" required placeholder="Card name" class="sm:col-span-2 rounded-xl px-3 py-2 text-xs money-pill-input" />
             <input id="wc-issuer" type="text" placeholder="Issuer" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
-            <input id="wc-limit" type="number" required placeholder="Limit" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
+            <input id="wc-limit" type="number" step="0.01" required placeholder="Limit" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
             <input id="wc-bal" type="number" step="0.01" required placeholder="Balance" class="rounded-xl px-3 py-2 text-xs money-pill-input" />
             <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-xs font-semibold">+ Add</button>
             <input id="wc-due" type="date" class="sm:col-span-3 rounded-xl px-3 py-2 text-xs money-pill-input" />
-            <select id="wc-status" class="sm:col-span-3 rounded-xl px-3 py-2 text-xs money-pill-input"><option>Active</option><option>Paid Off</option><option>Frozen</option></select>
+            <select id="wc-status" class="sm:col-span-3 rounded-xl px-3 py-2 text-xs money-pill-input"><option>Active</option><option>Paid Off</option><option>Inactive</option></select>
           </form>
-          <div class="space-y-2">${w.creditCards.map((c) => `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-black/5 text-xs">
-              <div><p class="font-bold text-sm">${escapeHtml(c.name)}</p><p class="text-muted">${escapeHtml(c.issuer)} · Limit ${formatMoney(c.limit)} · Due ${escapeHtml(c.dueDate || '—')}</p></div>
-              <div class="flex items-center gap-2"><span class="font-bold">${formatMoney(c.balance)}</span><button type="button" onclick="deleteW360Item('creditCards','${c.id}')" class="text-muted hover:text-rose-500">✕</button></div>
-            </div>`).join('') || '<p class="text-xs text-muted text-center py-4">No credit cards yet.</p>'}</div>`;
+          <div class="space-y-2">${w.creditCards.map((c) => {
+            const m = getCardLimitMetrics(c, w.creditCards);
+            const bal = Number(c.balance) || 0;
+            const isPaid = bal <= 0;
+            return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-black/5 text-xs">
+              <div>
+                <p class="font-bold text-sm flex items-center gap-1.5 flex-wrap">${escapeHtml(c.name)} ${m.shared ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full accent-soft-bg">Shared ${escapeHtml(m.group)} limit</span>` : ''}</p>
+                <p class="text-muted">${escapeHtml(c.issuer)} · ${m.shared ? 'Shared Limit' : 'Limit'} ${formatMoney(m.limit)} · Available <strong class="text-emerald-600">${formatMoney(m.available)}</strong> (${m.util}% used) · Due ${escapeHtml(c.dueDate || '—')}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold">${formatMoney(bal)}</span>
+                ${!isPaid
+                  ? `<button type="button" onclick="markW360CardPaid('${c.id}')" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-500/20 text-emerald-700 hover:opacity-90 transition">Mark Paid</button>`
+                  : `<span class="px-2.5 py-1 rounded-lg font-bold accent-soft-bg">Paid Off</span>`}
+                <button type="button" onclick="deleteW360Item('creditCards','${c.id}')" class="text-muted hover:text-rose-500">✕</button>
+              </div>
+            </div>`;
+          }).join('') || '<p class="text-xs text-muted text-center py-4">No credit cards yet.</p>'}</div>`;
       } else if (activeWealthTab === 'investments') {
         contentEl.innerHTML = `
           <form onsubmit="addW360Investment(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
@@ -5088,6 +5403,10 @@
       return `<div draggable="true" ondragstart="handleCalDragStart(event,'${ev.id}')" class="cal-event-chip ${m.cls} rounded-xl px-2 py-1 text-[11px] flex items-center justify-between gap-1"><span class="truncate font-semibold">${escapeHtml(ev.emoji || m.emoji)} ${timeBadge}${escapeHtml(ev.title)}</span><button type="button" onclick="deleteCalendarEvent('${ev.id}',event)" class="text-[10px] opacity-60 hover:opacity-100">✕</button></div>`;
     }
     function renderCalendar() {
+      if (!state.calendar || typeof state.calendar !== 'object') {
+        state.calendar = { mode: 'week', anchorDate: toIsoDate(new Date()), events: [] };
+      }
+      if (!Array.isArray(state.calendar.events)) state.calendar.events = [];
       const cal = state.calendar, mode = cal.mode || 'week', anchor = parseIsoDate(cal.anchorDate);
       const events = calendarTagFilter === 'all' ? cal.events : cal.events.filter((e) => e.tag === calendarTagFilter);
       const eventHour = (e) => (e.hour === 'all-day' ? 'all-day' : String(e.time ? e.time.split(':')[0] : e.hour || '10').padStart(2, '0'));
