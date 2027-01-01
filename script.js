@@ -1,40 +1,36 @@
-    const STORAGE_KEY = 'hearth_and_hour_state_v1';
+const STORAGE_KEY = 'bora_and_seine_state_v1';
+    const OLD_STORAGE_KEY = 'hearth_and_hour_state_v1';
+    // One-time copy of data saved under the old name (the old entry stays as a backup)
+    try {
+      const old = localStorage.getItem(OLD_STORAGE_KEY);
+      if (old && !localStorage.getItem(STORAGE_KEY)) localStorage.setItem(STORAGE_KEY, old);
+    } catch (_err) {}
 
     const THEME_GREETINGS = {
       'early-morning': [
         'Soft Dawn, Ria ♡',
         'Joeun saebyeogieyo, Ria ♡',
         'Douce aube, Ria ♡',
-        'सुप्रभात, Ria ♡',
-        'శుభోదయం, Ria ♡',
       ],
       morning: [
         'Good Morning, Ria ☀️',
         'Joeun achimieyo, Ria ☀️',
         'Bonjour, Ria ☀️',
-        'शुभ प्रभात, Ria ☀️',
-        'శుభోదయం, Ria ☀️',
       ],
       afternoon: [
         'Good Afternoon, Ria 🌤️',
         'Annyeonghaseyo, Ria 🌤️',
         'Bon après-midi, Ria 🌤️',
-        'नमस्ते, Ria 🌤️',
-        'శుభ మధ్యాహ్నం, Ria 🌤️',
       ],
       evening: [
         'Golden Evening, Ria 🌇',
         'Joeun jeonyeogieyo, Ria 🌇',
         'Bonsoir, Ria 🌇',
-        'शुभ संध्या, Ria 🌇',
-        'శుభ సాయంత్రం, Ria 🌇',
       ],
       night: [
         'Quiet Night, Ria 🌙',
         'Jal jayo, Ria 🌙',
         'Bonne nuit, Ria 🌙',
-        'शुभ रात्रि, Ria 🌙',
-        'శుభ రాత్రి, Ria 🌙',
       ],
     };
 
@@ -539,6 +535,9 @@
           seedIndianFestivalsToCalendar();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
+          await openIndexedDb();
+          await hydrateBackgroundUrls();
+          await hydrateVideoGuides();
           setSyncStatus('Synced', `Pulled ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
           if (!silent) showToast('Synced from Firebase');
         } else {
@@ -4125,6 +4124,7 @@
 
     function resetAllLocalData() {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(OLD_STORAGE_KEY);
       state = structuredClone(DEFAULT_STATE);
       renderAll();
       showToast('Planner data reset to defaults');
