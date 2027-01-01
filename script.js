@@ -626,7 +626,9 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
     }
 
     /* THEME & INDEXEDDB */
-    const BG_DB_NAME = 'hearth_and_hour_bg_db';
+    const BG_DB_NAME = 'bora_and_seine_bg_db';
+    const OLD_BG_DB_NAME = 'hearth_and_hour_bg_db';
+    const BG_MIGRATED_FLAG = 'bora_and_seine_bg_migrated';
     const BG_STORE_NAME = 'backgrounds';
     const TIME_SLOTS = [
       { key: 'early-morning', label: 'Early Morning', hours: '4:00 AM – 6:59 AM', emoji: '🌸' },
@@ -659,8 +661,41 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       updateAutoSyncUI();
     }
 
+    // Copies files from the old database once. The old database stays as a backup.
+    async function migrateOldBgDb(db) {
+      if (localStorage.getItem(BG_MIGRATED_FLAG)) return;
+      const records = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(OLD_BG_DB_NAME);
+        let missing = false;
+        // Abort so that visitors with no old database don't get an empty one created
+        req.onupgradeneeded = () => { missing = true; req.transaction.abort(); };
+        req.onerror = (e) => { e.preventDefault(); if (missing) resolve([]); else reject(req.error); };
+        req.onsuccess = () => {
+          const old = req.result;
+          if (!old.objectStoreNames.contains(BG_STORE_NAME)) { old.close(); resolve([]); return; }
+          const all = old.transaction(BG_STORE_NAME, 'readonly').objectStore(BG_STORE_NAME).getAll();
+          all.onsuccess = () => { old.close(); resolve(all.result); };
+          all.onerror = () => { old.close(); reject(all.error); };
+        };
+      });
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BG_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(BG_STORE_NAME);
+        records.forEach((record) => {
+          const found = store.count(record.slot);
+          // Never overwrite a newer file already saved under the new name
+          found.onsuccess = () => { if (!found.result) store.put(record); };
+        });
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+      });
+      localStorage.setItem(BG_MIGRATED_FLAG, '1');
+    }
+
+    let bgDbPromise = null;
     function openIndexedDb() {
-      return new Promise((resolve) => {
+      if (bgDbPromise) return bgDbPromise;
+      bgDbPromise = new Promise((resolve) => {
         if (!('indexedDB' in window)) { bgStorageMode = 'memory-fallback'; resolve(null); return; }
         try {
           const req = indexedDB.open(BG_DB_NAME, 1);
@@ -668,10 +703,15 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
             const db = e.target.result;
             if (!db.objectStoreNames.contains(BG_STORE_NAME)) db.createObjectStore(BG_STORE_NAME, { keyPath: 'slot' });
           };
-          req.onsuccess = (e) => { bgDb = e.target.result; bgStorageMode = 'indexeddb'; resolve(bgDb); };
+          req.onsuccess = async (e) => {
+            bgDb = e.target.result; bgStorageMode = 'indexeddb';
+            try { await migrateOldBgDb(bgDb); } catch (err) { console.warn('Old file copy failed, will retry next load:', err); }
+            resolve(bgDb);
+          };
           req.onerror = () => { bgStorageMode = 'memory-fallback'; resolve(null); };
         } catch (_err) { bgStorageMode = 'memory-fallback'; resolve(null); }
       });
+      return bgDbPromise;
     }
 
     function saveBackgroundBlob(slot, blob, name = '') {
