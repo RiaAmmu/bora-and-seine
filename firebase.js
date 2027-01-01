@@ -29,16 +29,15 @@
     
     
 
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyDL5qo8oW70R8gsgL9SKrhbzOBS_k4uUlw",
-  authDomain: "bora-and-seine.firebaseapp.com",
-  projectId: "bora-and-seine",
-  storageBucket: "bora-and-seine.firebasestorage.app",
-  messagingSenderId: "381775033625",
-  appId: "1:381775033625:web:0247951899442d8785c188",
-  measurementId: "G-7RXJ6REXP4"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyBjDfmxC1WO-wWR4NMWdjP4IeGlyt3ttn4",
+      authDomain: "hearth-and-hour-cb018.firebaseapp.com",
+      projectId: "hearth-and-hour-cb018",
+      storageBucket: "hearth-and-hour-cb018.firebasestorage.app",
+      messagingSenderId: "948338401105",
+      appId: "1:948338401105:web:3b926b5a12ea068ac2fd70",
+      measurementId: "G-41CVQKG4GL",
+    };
 
     const app = initializeApp(firebaseConfig);
     window.__fb = {

@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'bora_and_seine_state_v1';
+    const STORAGE_KEY = 'bora_and_seine_state_v1';
     const OLD_STORAGE_KEY = 'hearth_and_hour_state_v1';
     // One-time copy of data saved under the old name (the old entry stays as a backup)
     try {
@@ -11,26 +11,36 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
         'Soft Dawn, Ria ♡',
         'Joeun saebyeogieyo, Ria ♡',
         'Douce aube, Ria ♡',
+        'सुप्रभात, Ria ♡',
+        'శుభోదయం, Ria ♡',
       ],
       morning: [
         'Good Morning, Ria ☀️',
         'Joeun achimieyo, Ria ☀️',
         'Bonjour, Ria ☀️',
+        'शुभ प्रभात, Ria ☀️',
+        'శుభోదయం, Ria ☀️',
       ],
       afternoon: [
         'Good Afternoon, Ria 🌤️',
         'Annyeonghaseyo, Ria 🌤️',
         'Bon après-midi, Ria 🌤️',
+        'नमस्ते, Ria 🌤️',
+        'శుభ మధ్యాహ్నం, Ria 🌤️',
       ],
       evening: [
         'Golden Evening, Ria 🌇',
         'Joeun jeonyeogieyo, Ria 🌇',
         'Bonsoir, Ria 🌇',
+        'शुभ संध्या, Ria 🌇',
+        'శుభ సాయంత్రం, Ria 🌇',
       ],
       night: [
         'Quiet Night, Ria 🌙',
         'Jal jayo, Ria 🌙',
         'Bonne nuit, Ria 🌙',
+        'शुभ रात्रि, Ria 🌙',
+        'శుభ రాత్రి, Ria 🌙',
       ],
     };
 
@@ -4414,6 +4424,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       const layer = document.getElementById('festival-ambient-layer');
       const badge = document.getElementById('festival-header-badge');
       if (!layer) return;
+      window.FestivalFX?.stop();
       layer.innerHTML = '';
       if (badge) { badge.classList.add('hidden'); badge.textContent = ''; }
       if (!festKey || !FESTIVAL_THEMES[festKey]) return;
@@ -4426,41 +4437,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
         badge.classList.remove('hidden');
       }
 
-      const frag = document.createDocumentFragment();
-      for (let i = 0; i < 18; i++) {
-        const el = document.createElement('span');
-        el.className = 'fest-particle';
-        el.textContent = theme.particles[i % theme.particles.length];
-        el.style.left = `${(Math.random() * 96).toFixed(1)}vw`;
-        el.style.fontSize = `${(14 + Math.random() * 14).toFixed(0)}px`;
-        el.style.animationName = theme.mode === 'float' ? 'festFloatUp' : 'festFall';
-        el.style.animationDuration = `${(9 + Math.random() * 10).toFixed(1)}s`;
-        el.style.animationDelay = `${(Math.random() * 8).toFixed(1)}s`;
-        el.style.opacity = '0.82';
-        frag.appendChild(el);
-      }
-
-      if (theme.santa) {
-        const santa = document.createElement('div');
-        santa.className = 'fest-santa-sleigh';
-        santa.textContent = '🎅🛷🦌🦌';
-        frag.appendChild(santa);
-      }
-
-      if (theme.leftDeco) {
-        const l = document.createElement('div');
-        l.className = 'fest-corner-deco fest-corner-left';
-        l.textContent = theme.leftDeco;
-        frag.appendChild(l);
-      }
-      if (theme.rightDeco) {
-        const r = document.createElement('div');
-        r.className = 'fest-corner-deco fest-corner-right';
-        r.textContent = theme.rightDeco;
-        frag.appendChild(r);
-      }
-
-      layer.appendChild(frag);
+      window.FestivalFX?.start(layer, festKey);
     }
 
     function openFestivalWishModal(festKey, customTitle = '') {
