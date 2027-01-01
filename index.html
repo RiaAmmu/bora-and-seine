@@ -6,68 +6,15 @@
   <title>Bora &amp; Seine — Daily Sanctuary &amp; Planner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged,
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import {
-      getStorage,
-      ref,
-      uploadBytes,
-      getDownloadURL,
-      deleteObject,
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBjDfmxC1WO-wWR4NMWdjP4IeGlyt3ttn4",
-      authDomain: "hearth-and-hour-cb018.firebaseapp.com",
-      projectId: "hearth-and-hour-cb018",
-      storageBucket: "hearth-and-hour-cb018.firebasestorage.app",
-      messagingSenderId: "948338401105",
-      appId: "1:948338401105:web:3b926b5a12ea068ac2fd70",
-      measurementId: "G-41CVQKG4GL",
-    };
-
-    const app = initializeApp(firebaseConfig);
-    window.__fb = {
-      auth: getAuth(app),
-      db: getFirestore(app),
-      storage: getStorage(app),
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged,
-      doc,
-      getDoc,
-      setDoc,
-      ref,
-      uploadBytes,
-      getDownloadURL,
-      deleteObject,
-    };
-    window.dispatchEvent(new Event("firebase-ready"));
-  </script>
+  <script src="firebase.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-theme="afternoon">
+  <!-- Animated Sky / Castle Garden Atmosphere -->
   <div class="sky-layer" aria-hidden="true">
     <div class="celestial-orb"></div>
     <div class="cloud cloud-1"></div>
@@ -77,81 +24,230 @@
     <div class="bokeh" style="width: 180px; height: 180px; top: 55%; right: 4%;"></div>
     <div class="sparkle-layer" id="sparkle-layer"></div>
   </div>
+
+  <!-- Festival & Birthday Ambient Overlay (All-day subtle UI decorations) -->
   <div id="festival-ambient-layer" aria-hidden="true"></div>
 
-  <div id="festival-wish-modal" role="dialog" aria-modal="true" onclick="closeFestivalWishModal()">
+  <!-- Full-Screen Festival / Birthday Wishes Popup (Shown once per day) -->
+  <div id="festival-wish-modal" role="dialog" aria-modal="true" aria-labelledby="fest-wish-title" onclick="closeFestivalWishModal()">
     <div class="fest-wish-card space-y-4" onclick="event.stopPropagation()">
-      <button type="button" onclick="closeFestivalWishModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-black/10 text-sm font-bold">✕</button>
-      <div id="fest-wish-emoji" class="text-6xl leading-none">🎉</div>
+      <div class="fest-firework-burst" style="top: -28px; left: -24px;"></div>
+      <div class="fest-firework-burst" style="bottom: -32px; right: -28px; animation-delay: 1.1s;"></div>
+      <button type="button" onclick="closeFestivalWishModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-black/10 text-sm font-bold transition" aria-label="Close wishes">✕</button>
+      <div id="fest-wish-emoji" class="text-6xl leading-none select-none">🎉</div>
       <p id="fest-wish-tag" class="inline-block text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full accent-soft-bg">Celebration</p>
-      <h2 id="fest-wish-title" class="font-serif text-3xl font-bold">Happy New Year, Ria!</h2>
-      <p id="fest-wish-message" class="text-sm text-muted max-w-md mx-auto">Wishing you a calm, joyful, and sparkling year ahead.</p>
-      <button type="button" onclick="closeFestivalWishModal()" class="accent-btn px-6 py-2.5 rounded-2xl text-sm font-semibold">Thank you ♡</button>
+      <h2 id="fest-wish-title" class="font-serif text-3xl sm:text-4xl font-bold leading-tight">Happy New Year, Ria!</h2>
+      <p id="fest-wish-message" class="text-sm text-muted leading-relaxed max-w-md mx-auto">Wishing you a calm, joyful, and sparkling year ahead.</p>
+      <div class="pt-2">
+        <button type="button" onclick="closeFestivalWishModal()" class="accent-btn px-6 py-2.5 rounded-2xl text-sm font-semibold shadow-md">Thank you ♡</button>
+      </div>
     </div>
   </div>
 
+  <!-- Custom Uploaded Background & Readability Overlay -->
   <div id="custom-bg-layer" class="custom-bg-layer" aria-hidden="true"></div>
   <div id="custom-bg-overlay" class="custom-bg-overlay" aria-hidden="true"></div>
 
+  <!-- Settings / Background Images Drawer -->
   <div id="settings-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 hidden" onclick="closeSettingsDrawer()"></div>
-  <aside id="settings-drawer" class="fixed top-0 right-0 h-screen w-full max-w-lg z-50 p-4 translate-x-full transition-transform duration-300 pointer-events-none">
+  <aside
+    id="settings-drawer"
+    class="fixed top-0 right-0 h-screen w-full max-w-lg z-50 p-4 translate-x-full transition-transform duration-300 pointer-events-none"
+    aria-label="Settings and Background Images"
+  >
     <div class="glass-strong rounded-3xl h-full flex flex-col p-5 overflow-hidden pointer-events-auto">
       <div class="flex items-start justify-between gap-3 pb-4 border-b border-[var(--glass-border)] shrink-0">
         <div>
           <h3 class="font-serif text-2xl font-bold">Settings &amp; Backgrounds</h3>
           <p class="text-xs text-muted mt-0.5">Upload your 5 BT21 scenes — stored in IndexedDB across reloads</p>
         </div>
-        <button type="button" onclick="closeSettingsDrawer()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold">✕</button>
+        <button type="button" onclick="closeSettingsDrawer()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold transition" aria-label="Close settings">✕</button>
       </div>
-      <div class="flex-1 overflow-y-auto pr-1 py-4 space-y-3">
+
+      <div class="flex-1 overflow-y-auto pr-1">
+      <div class="py-4 space-y-3 border-b border-[var(--glass-border)]">
+        <!-- Firebase Cloud Sync Card -->
         <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-sm font-bold">☁️ Firebase Cloud Sync</p>
+              <p class="text-sm font-bold flex items-center gap-1.5"><span>☁️</span><span>Firebase Cloud Sync</span></p>
               <p id="firebase-status-text" class="text-[11px] text-muted">Sign in to sync across devices</p>
             </div>
             <span id="firebase-status-pill" class="text-[10px] font-bold px-2.5 py-1 rounded-full accent-soft-bg">Local</span>
           </div>
           <div id="firebase-signed-out-ui" class="space-y-2">
-            <button type="button" onclick="signInWithFirebaseGoogle()" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Continue with Google</button>
-            <input id="firebase-email-input" type="email" placeholder="you@email.com" class="w-full rounded-xl px-3 py-1.5 text-xs" />
-            <input id="firebase-password-input" type="password" placeholder="Password" class="w-full rounded-xl px-3 py-1.5 text-xs" />
+            <button type="button" onclick="signInWithFirebaseGoogle()" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center gap-2 transition">
+              <span>Continue with Google</span>
+            </button>
             <div class="flex gap-2">
+              <input id="firebase-email-input" type="email" placeholder="you@email.com" class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs" />
+            </div>
+            <div class="flex gap-2">
+              <input id="firebase-password-input" type="password" autocomplete="current-password" placeholder="Password (email sign-in)" class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs" />
+            </div>
+            <div class="flex items-center gap-2">
               <button type="button" onclick="signInWithFirebasePassword()" class="accent-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold">Sign In</button>
-              <button type="button" onclick="signUpWithFirebasePassword()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Create Account</button>
+              <button type="button" onclick="signUpWithFirebasePassword()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Create Account</button>
             </div>
           </div>
-          <div id="firebase-signed-in-ui" class="hidden items-center justify-between gap-2">
+          <div id="firebase-signed-in-ui" class="hidden items-center justify-between gap-2 pt-1">
             <span id="firebase-user-email" class="text-xs font-semibold truncate"></span>
-            <button type="button" onclick="signOutFirebase()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--glass-border)]">Sign Out</button>
+            <button type="button" onclick="signOutFirebase()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--glass-border)] hover:text-rose-500">Sign Out</button>
           </div>
         </div>
-        <div class="p-3 rounded-2xl bg-black/5 space-y-1.5">
-          <div class="flex items-center justify-between text-xs"><span class="font-semibold">Readability Overlay</span><span id="overlay-opacity-label" class="text-muted font-semibold">25%</span></div>
-          <input id="overlay-opacity-slider" type="range" min="0" max="65" value="25" class="w-full accent-purple-500" oninput="updateOverlayOpacity(this.value)" />
+
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-black/5">
+          <div>
+            <p class="text-sm font-semibold">Auto-sync background to time of day</p>
+            <p id="auto-sync-hint" class="text-[11px] text-muted">Automatically switches at 4am, 7am, 12pm, 5pm &amp; 8pm</p>
+          </div>
+          <button id="auto-sync-toggle" type="button" role="switch" aria-checked="true" onclick="toggleAutoSyncBackground()" class="w-12 h-7 rounded-full p-1 transition flex items-center accent-btn justify-end shrink-0">
+            <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+          </button>
         </div>
+
+        <div class="p-3 rounded-2xl bg-black/5 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold">Readability Overlay Strength</span>
+            <span id="overlay-opacity-label" class="text-muted font-semibold">25%</span>
+          </div>
+          <input id="overlay-opacity-slider" type="range" min="0" max="65" value="25" class="w-full accent-purple-500 cursor-pointer" oninput="updateOverlayOpacity(this.value)" />
+        </div>
+
+        <!-- Google Sheets Parallel Sync & Full Monthly Export -->
         <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
-          <p class="text-sm font-bold">📊 Google Sheets Two-Way Sync</p>
-          <p id="gsheet-status-text" class="text-[11px] text-muted">Sync Wellness &amp; Wealth sheets separately</p>
-          <input id="gsheet-url-input" type="url" placeholder="Apps Script Web App URL" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold flex items-center gap-1.5"><span>📊</span><span>Google Sheets Two-Way Sync</span></p>
+              <p id="gsheet-status-text" class="text-[11px] text-muted">Sync Wellness &amp; Wealth sheets separately</p>
+            </div>
+          </div>
+          <input id="gsheet-url-input" type="url" placeholder="Apps Script Web App URL (https://script.google.com/.../exec)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <input id="gsheet-token-input" type="password" placeholder="Secret token (optional)" oninput="saveGSheetSettings()" class="w-full rounded-xl px-3 py-1.5 text-xs" />
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="syncWellnessDailyLog()" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Push Wellness</button>
-            <button type="button" onclick="pullFromGoogleSheet('habits_daily_log')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Pull Wellness</button>
+            <button type="button" onclick="pullFromGoogleSheet('habits_daily_log')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull Wellness</button>
             <button type="button" onclick="syncToGoogleSheet('wealth')" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Push Wealth</button>
-            <button type="button" onclick="pullFromGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Pull Wealth</button>
+            <button type="button" onclick="pullFromGoogleSheet('wealth')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">Pull Wealth</button>
           </div>
         </div>
-        <div id="bg-slots-container" class="space-y-3"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="storage-status-badge" class="px-3 py-1 rounded-full accent-soft-bg font-semibold">IndexedDB: Checking…</span>
+          <button type="button" onclick="resetAllCustomBackgrounds()" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] hover:text-rose-500 font-semibold transition">Reset All Backgrounds</button>
+        </div>
+
+        <!-- Festival & Birthday Animation Previewer -->
+        <div class="p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold flex items-center gap-1.5"><span>🎊</span><span>Festival &amp; Birthday Vibes</span></p>
+              <p class="text-[11px] text-muted">Auto-plays all day on festivals &amp; birthdays. Preview any theme:</p>
+            </div>
+            <button type="button" onclick="clearFestivalPreview()" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-[var(--glass-border)] hover:bg-black/5">Auto</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="previewFestival('newyear')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎆 New Year</button>
+            <button type="button" onclick="previewFestival('christmas')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎄 Christmas</button>
+            <button type="button" onclick="previewFestival('diwali')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🪔 Diwali</button>
+            <button type="button" onclick="previewFestival('holi')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎨 Holi</button>
+            <button type="button" onclick="previewFestival('pongal')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🌾 Sankranti</button>
+            <button type="button" onclick="previewFestival('birthday')" class="px-2.5 py-1 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">🎂 Birthday</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bg-slots-container" class="py-4 space-y-3"></div>
       </div>
     </div>
   </aside>
 
-  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden glass-strong px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden glass-strong px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all"></div>
 
+  <!-- Centered Exercise / Pose Details Modal -->
+  <div id="exercise-modal-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[3px] z-50 hidden items-center justify-center p-4" onclick="closeExerciseModal()" role="dialog" aria-modal="true" aria-labelledby="exercise-modal-title">
+    <div class="glass-strong rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-[var(--glass-border)]">
+        <div class="min-w-0">
+          <div id="exercise-modal-meta" class="flex flex-wrap items-center gap-1.5 text-xs text-muted"></div>
+          <h3 id="exercise-modal-title" class="font-serif text-2xl font-bold mt-1 truncate">Exercise Details</h3>
+        </div>
+        <button type="button" onclick="closeExerciseModal()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold transition shrink-0" aria-label="Close exercise dialog">✕</button>
+      </div>
+      <div id="exercise-modal-body" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen / Zoomable Guide Image Lightbox -->
+  <div id="guide-lightbox-backdrop" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[60] hidden flex-col" onclick="closeGuideLightbox()" role="dialog" aria-modal="true" aria-label="Guide Image Full Screen Viewer">
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 text-white border-b border-white/15" onclick="event.stopPropagation()">
+      <div class="min-w-0">
+        <p id="guide-lightbox-title" class="font-serif text-lg font-bold truncate">Guide Preview</p>
+        <p id="guide-lightbox-zoom-label" class="text-xs text-white/70">Zoom: 100% · Drag to pan or use buttons</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="adjustGuideZoom(-0.35)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">−</button>
+        <button type="button" onclick="resetGuideZoom()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">100%</button>
+        <button type="button" onclick="adjustGuideZoom(0.35)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">+</button>
+        <button type="button" onclick="toggleGuideFullscreen()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold">⛶ Full Screen</button>
+        <button type="button" onclick="closeGuideLightbox()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div id="guide-lightbox-stage" class="flex-1 overflow-auto flex items-center justify-center p-6 select-none" onclick="event.stopPropagation()" onwheel="handleGuideWheelZoom(event)">
+      <img id="guide-lightbox-img" src="" alt="Exercise guide" class="max-w-full max-h-full rounded-2xl shadow-2xl transition-transform duration-150 cursor-grab active:cursor-grabbing" onmousedown="startGuidePan(event)" />
+    </div>
+  </div>
+
+  <!-- Full-Screen / Guided Video Player Modal -->
+  <div id="video-modal-backdrop" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[60] hidden flex-col" onclick="closeVideoModal()" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+    <div class="flex items-center justify-between gap-3 px-5 py-3.5 text-white border-b border-white/15" onclick="event.stopPropagation()">
+      <div class="min-w-0">
+        <p id="video-modal-title" class="font-serif text-lg font-bold truncate">Workout Video</p>
+        <p id="video-modal-subtitle" class="text-xs text-white/70"></p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="toggleVideoFullscreen()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold">⛶ Full Screen</button>
+        <button type="button" onclick="closeVideoModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div id="video-modal-stage" class="flex-1 flex items-center justify-center p-4 sm:p-6 overflow-auto" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- Centered Do Along Guided Runner Dialog -->
+  <div id="do-along-modal-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[3px] z-50 hidden items-center justify-center p-4" onclick="closeDoAlongModal()" role="dialog" aria-modal="true" aria-labelledby="do-along-modal-title">
+    <div class="glass-strong rounded-3xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-[var(--glass-border)]">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Guided Follow-Along</p>
+          <h3 id="do-along-modal-title" class="font-serif text-2xl font-bold mt-0.5 truncate">Do Along</h3>
+        </div>
+        <button type="button" onclick="closeDoAlongModal()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold transition shrink-0" aria-label="Close Do Along dialog">✕</button>
+      </div>
+      <div id="do-along-modal-body" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Centered Recipe View / Edit Dialog -->
+  <div id="recipe-modal-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-[3px] z-50 hidden items-center justify-center p-4" onclick="closeRecipeModal()" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+    <div id="recipe-modal-panel" class="glass-strong rounded-3xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-[var(--glass-border)]">
+        <div class="min-w-0">
+          <div id="recipe-modal-meta" class="flex flex-wrap items-center gap-1.5 text-xs text-muted"></div>
+          <h3 id="recipe-modal-title" class="font-serif text-2xl font-bold mt-1 truncate">Recipe</h3>
+        </div>
+        <button type="button" onclick="closeRecipeModal()" class="p-2 rounded-xl hover:bg-black/10 text-sm font-bold transition shrink-0" aria-label="Close recipe dialog">✕</button>
+      </div>
+      <div id="recipe-modal-body" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
   <div id="app-shell" class="relative z-10 min-h-screen flex flex-col lg:flex-row p-3 sm:p-5 gap-4 sm:gap-5 max-w-[1440px] mx-auto">
+    <!-- Mobile Sidebar Backdrop -->
     <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-50 hidden lg:hidden" onclick="closeMobileMenu()"></div>
 
+    <!-- Sidebar -->
     <aside id="sidebar" class="w-full lg:w-64 shrink-0 lg:h-full">
       <div class="glass-strong rounded-3xl p-4 sm:p-5 h-full flex flex-col justify-between">
         <div>
@@ -160,40 +256,106 @@
               <h1 class="font-serif text-xl font-bold leading-tight">Bora &amp; Seine</h1>
               <p class="text-xs text-muted">Sanctuary Planner</p>
             </div>
-            <button type="button" onclick="closeMobileMenu()" class="lg:hidden w-8 h-8 rounded-xl border border-[var(--glass-border)] flex items-center justify-center text-sm font-bold">✕</button>
-            <button id="sidebar-collapse-btn" type="button" onclick="toggleSidebar()" class="hidden lg:flex w-8 h-8 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 items-center justify-center">
-              <svg id="sidebar-collapse-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6" /></svg>
+            <button
+              type="button"
+              onclick="closeMobileMenu()"
+              class="lg:hidden w-8 h-8 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center transition shrink-0 text-sm font-bold"
+              title="Close menu"
+              aria-label="Close menu"
+            >
+              ✕
+            </button>
+            <button
+              id="sidebar-collapse-btn"
+              type="button"
+              onclick="toggleSidebar()"
+              class="hidden lg:flex w-8 h-8 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 items-center justify-center transition shrink-0"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <svg id="sidebar-collapse-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
             </button>
           </div>
-          <nav id="mobile-nav" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-1.5 mt-4">
-            <button type="button" data-view="today" onclick="switchView('today')" class="nav-btn active flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>✨</span><span class="sidebar-label truncate">Today</span></button>
-            <button type="button" data-view="calendar" onclick="switchView('calendar')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>📅</span><span class="sidebar-label truncate">Calendar</span></button>
-            <button type="button" data-view="tasks" onclick="switchView('tasks')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>☑️</span><span class="sidebar-label truncate">Tasks</span></button>
-            <button type="button" data-view="habits" onclick="switchView('habits')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>🌱</span><span class="sidebar-label truncate">Routines</span></button>
-            <button type="button" data-view="gym" onclick="switchView('gym')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>🏋️</span><span class="sidebar-label truncate">Gym</span></button>
-            <button type="button" data-view="health" onclick="switchView('health')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>💜</span><span class="sidebar-label truncate">Health</span></button>
-            <button type="button" data-view="kitchen" onclick="switchView('kitchen')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>🍽️</span><span class="sidebar-label truncate">Kitchen</span></button>
-            <button type="button" data-view="inventory" onclick="switchView('inventory')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>📦</span><span class="sidebar-label truncate">Inventory</span></button>
-            <button type="button" data-view="wealth" onclick="switchView('wealth')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>💎</span><span class="sidebar-label truncate">Wealth</span></button>
-            <button type="button" data-view="vault" onclick="switchView('vault')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>📖</span><span class="sidebar-label truncate">Life Vault</span></button>
-            <button type="button" data-view="learn" onclick="switchView('learn')" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-left"><span>🇰🇷</span><span class="sidebar-label truncate">Learn Corner</span></button>
+
+          <nav id="mobile-nav" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-1.5 mt-4" aria-label="Primary Navigation">
+            <button type="button" data-view="today" onclick="switchView('today')" title="Today" class="nav-btn active flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <span class="sidebar-label truncate">Today</span>
+            </button>
+            <button type="button" data-view="calendar" onclick="switchView('calendar')" title="Calendar" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              <span class="sidebar-label truncate">Calendar</span>
+            </button>
+            <button type="button" data-view="tasks" onclick="switchView('tasks')" title="Tasks" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="sidebar-label truncate">Tasks</span>
+            </button>
+            <button type="button" data-view="habits" onclick="switchView('habits')" title="Routines" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+              <span class="sidebar-label truncate">Routines</span>
+            </button>
+            <button type="button" data-view="gym" onclick="switchView('gym')" title="Gym" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+              <span class="sidebar-label truncate">Gym</span>
+            </button>
+            <button type="button" data-view="health" onclick="switchView('health')" title="Health" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <span class="sidebar-label truncate">Health</span>
+            </button>
+            <button type="button" data-view="kitchen" onclick="switchView('kitchen')" title="Kitchen" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              <span class="sidebar-label truncate">Kitchen</span>
+            </button>
+            <button type="button" data-view="inventory" onclick="switchView('inventory')" title="Inventory" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              <span class="sidebar-label truncate">Inventory</span>
+            </button>
+            <button type="button" data-view="wealth" onclick="switchView('wealth')" title="Wealth" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>
+              <span class="sidebar-label truncate">Wealth</span>
+            </button>
+            <button type="button" data-view="vault" onclick="switchView('vault')" title="Life Vault" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="sidebar-label truncate">Life Vault</span>
+            </button>
           </nav>
         </div>
+
         <div class="pt-4 mt-4 border-t border-[var(--glass-border)] space-y-2">
-          <button type="button" onclick="openSettingsDrawer()" class="w-full text-xs font-semibold py-2.5 px-3 rounded-xl accent-soft-bg">🖼️ <span class="sidebar-label">Background Settings</span></button>
+          <button type="button" onclick="openSettingsDrawer()" title="Background Settings" class="w-full text-xs font-semibold py-2.5 px-3 rounded-xl accent-soft-bg hover:opacity-90 transition flex items-center justify-center gap-2">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <span class="sidebar-label truncate">Background Settings</span>
+          </button>
           <div class="sidebar-footer-row flex items-center justify-between text-xs text-muted px-1">
             <span id="sidebar-sync-text" class="sidebar-label truncate">Auto-saved locally</span>
-            <span id="sidebar-sync-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="sidebar-sync-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Sync status"></span>
           </div>
-          <button type="button" onclick="resetAllLocalData()" class="sidebar-label w-full text-xs text-muted hover:text-rose-500 py-2 rounded-xl border border-dashed border-[var(--glass-border)]">Reset / Clear Data</button>
+          <button type="button" onclick="resetAllLocalData()" class="sidebar-label w-full text-xs text-muted hover:text-rose-500 py-2 rounded-xl border border-dashed border-[var(--glass-border)] transition">Reset / Clear Data</button>
         </div>
       </div>
     </aside>
 
+    <!-- Main Content Shell -->
     <main id="main-shell" class="flex-1 min-w-0 space-y-5">
+      <!-- Top Header -->
       <header class="glass-strong rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 rounded-2xl border border-[var(--glass-border)] flex items-center justify-center">☰</button>
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="lg:hidden w-10 h-10 rounded-2xl border border-[var(--glass-border)] hover:bg-black/5 flex items-center justify-center transition shrink-0"
+            title="Open menu"
+            aria-label="Open menu"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
           <div class="min-w-0">
             <p id="date-text" class="text-xs font-semibold uppercase tracking-wider text-muted">Loading date…</p>
             <div class="flex flex-wrap items-center gap-2 mt-0.5">
@@ -202,246 +364,927 @@
             </div>
           </div>
         </div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <div class="focus-hide flex items-center gap-1 p-1 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
-            <button type="button" data-theme-pill="early-morning" onclick="setTheme('early-morning', true)" class="theme-pill w-8 h-8 rounded-xl" title="Dawn">🌸</button>
-            <button type="button" data-theme-pill="morning" onclick="setTheme('morning', true)" class="theme-pill w-8 h-8 rounded-xl" title="Morning">☀️</button>
-            <button type="button" data-theme-pill="afternoon" onclick="setTheme('afternoon', true)" class="theme-pill w-8 h-8 rounded-xl" title="Afternoon">🌤️</button>
-            <button type="button" data-theme-pill="evening" onclick="setTheme('evening', true)" class="theme-pill w-8 h-8 rounded-xl" title="Evening">🌇</button>
-            <button type="button" data-theme-pill="night" onclick="setTheme('night', true)" class="theme-pill w-8 h-8 rounded-xl" title="Night">🌙</button>
+          <div class="focus-hide flex items-center gap-1 p-1 rounded-2xl bg-black/5 border border-[var(--glass-border)]" role="group" aria-label="Time of day theme">
+            <button type="button" data-theme-pill="early-morning" onclick="setTheme('early-morning', true)" class="theme-pill w-8 h-8 rounded-xl flex items-center justify-center transition hover:scale-110" title="Dawn (4 AM – 7 AM)" aria-label="Dawn theme">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2v8" /><path d="m4.93 10.93 1.41 1.41" /><path d="M2 18h2" /><path d="M20 18h2" /><path d="m19.07 10.93-1.41 1.41" /><path d="M22 22H2" /><path d="m8 6 4-4 4 4" /><path d="M16 18a4 4 0 0 0-8 0" />
+              </svg>
+            </button>
+            <button type="button" data-theme-pill="morning" onclick="setTheme('morning', true)" class="theme-pill w-8 h-8 rounded-xl flex items-center justify-center transition hover:scale-110" title="Morning (7 AM – 12 PM)" aria-label="Morning theme">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+            </button>
+            <button type="button" data-theme-pill="afternoon" onclick="setTheme('afternoon', true)" class="theme-pill w-8 h-8 rounded-xl flex items-center justify-center transition hover:scale-110" title="Noon (12 PM – 5 PM)" aria-label="Afternoon theme">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="M20 12h2" /><path d="m19.07 4.93-1.41 1.41" /><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" />
+              </svg>
+            </button>
+            <button type="button" data-theme-pill="evening" onclick="setTheme('evening', true)" class="theme-pill w-8 h-8 rounded-xl flex items-center justify-center transition hover:scale-110" title="Dusk (5 PM – 8 PM)" aria-label="Evening theme">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 10V2" /><path d="m4.93 10.93 1.41 1.41" /><path d="M2 18h2" /><path d="M20 18h2" /><path d="m19.07 10.93-1.41 1.41" /><path d="M22 22H2" /><path d="m16 6-4 4-4-4" /><path d="M16 18a4 4 0 0 0-8 0" />
+              </svg>
+            </button>
+            <button type="button" data-theme-pill="night" onclick="setTheme('night', true)" class="theme-pill w-8 h-8 rounded-xl flex items-center justify-center transition hover:scale-110" title="Night (8 PM – 4 AM)" aria-label="Night theme">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </button>
           </div>
-          <button id="focus-mode-btn" type="button" onclick="toggleFocusMode()" class="w-10 h-10 rounded-2xl accent-btn flex items-center justify-center" title="Focus Mode">👁️</button>
-          <button type="button" onclick="openSettingsDrawer()" class="px-3.5 py-2 rounded-2xl text-xs font-semibold border border-[var(--glass-border)]">⚙️ Settings</button>
+          <button id="focus-mode-btn" type="button" onclick="toggleFocusMode()" class="w-10 h-10 rounded-2xl accent-btn flex items-center justify-center shadow-sm" title="Focus Mode (Show greetings only)" aria-label="Focus Mode">
+            <svg id="focus-icon-svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <button type="button" onclick="openSettingsDrawer()" class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-[var(--glass-border)] hover:bg-black/5 flex items-center gap-1.5 transition" title="Background Images & Settings">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span class="hidden sm:inline">Settings</span>
+          </button>
         </div>
       </header>
 
-      <!-- TODAY -->
+      <!-- VIEW 1: TODAY -->
       <section id="view-today" class="view-section space-y-5">
+        <!-- Daily Pulse KPI Strip -->
         <div id="today-pulse-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="font-serif text-base font-bold">💌 Bestie Reminders</h3><span id="today-reminders-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full accent-soft-bg">Checking in…</span></div>
+
+        <!-- Bestie Smart Reminders Agent -->
+        <div id="today-reminders-card" class="glass rounded-3xl p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">💌</span>
+              <div>
+                <h3 class="font-serif text-base font-bold leading-tight">Bestie Reminders</h3>
+                <p class="text-[11px] text-muted">Your tiny accountability agent looking out for you</p>
+              </div>
+            </div>
+            <span id="today-reminders-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full accent-soft-bg">Checking in…</span>
+          </div>
           <div id="today-reminders-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
         </div>
+
+        <!-- Mood, Energy & Daily Intention Bar -->
         <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-1.5"><p class="text-[11px] font-bold uppercase text-muted">Mood Check-In</p><div id="today-mood-pills" class="flex flex-wrap gap-1.5"></div></div>
-          <div class="space-y-1.5"><p class="text-[11px] font-bold uppercase text-muted">Energy Level</p><div id="today-energy-pills" class="flex gap-1.5"></div></div>
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Mood Check-In</p>
+            <div id="today-mood-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Energy Level</p>
+            <div id="today-energy-pills" class="flex items-center gap-1.5"></div>
+          </div>
           <div class="flex-1 min-w-[220px] space-y-1">
-            <label for="today-intention-input" class="block text-[11px] font-bold uppercase text-muted">Today's Intention</label>
-            <input id="today-intention-input" type="text" placeholder="One gentle intention for today…" oninput="updateTodayIntention(this.value)" class="w-full rounded-xl px-3 py-1.5 text-sm" />
+            <label for="today-intention-input" class="block text-[11px] font-bold uppercase tracking-wider text-muted">Today's Intention</label>
+            <input
+              id="today-intention-input"
+              type="text"
+              placeholder="One gentle intention for today…"
+              oninput="updateTodayIntention(this.value)"
+              class="w-full rounded-xl px-3 py-1.5 text-sm"
+            />
           </div>
         </div>
+
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
           <div class="xl:col-span-2 glass rounded-3xl p-5 sm:p-6 space-y-5">
-            <div class="flex items-center justify-between"><div><h3 class="font-serif text-xl font-bold">Top 3 Priorities</h3><p class="text-xs text-muted">What matters most today</p></div><span id="priority-progress" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 / 3 done</span></div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-serif text-xl font-bold">Top 3 Priorities</h3>
+                <p class="text-xs text-muted">What matters most today</p>
+              </div>
+              <span id="priority-progress" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 / 3 done</span>
+            </div>
             <div id="priorities-list" class="space-y-2.5"></div>
+
             <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] flex flex-wrap items-center justify-between gap-4">
-              <div><p class="text-xs font-semibold uppercase text-muted">Pomodoro Sanctuary Timer</p><p id="timer-display" class="font-serif text-4xl font-bold">25:00</p></div>
-              <div class="flex gap-2">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-muted">Pomodoro Sanctuary Timer</p>
+                <p id="timer-display" class="font-serif text-4xl font-bold mt-0.5">25:00</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="toggleTimer()" id="timer-toggle-btn" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">Start</button>
                 <button type="button" onclick="resetTimer(25)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">25m</button>
                 <button type="button" onclick="resetTimer(5)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">5m</button>
               </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2"><div class="flex items-center justify-between"><h4 class="font-serif text-base font-bold">Today's Calendar</h4><button type="button" onclick="switchView('calendar')" class="text-[11px] font-semibold" style="color:var(--accent)">Open →</button></div><div id="today-calendar-preview" class="space-y-1.5"></div></div>
-              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2"><div class="flex items-center justify-between"><h4 class="font-serif text-base font-bold">Active Tasks</h4><button type="button" onclick="switchView('tasks')" class="text-[11px] font-semibold" style="color:var(--accent)">View all →</button></div><div id="today-tasks-preview" class="space-y-1.5"></div></div>
+
+            <!-- Live Preview: Up Next on Calendar & Top Active Tasks -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-serif text-base font-bold">Today's Calendar</h4>
+                  <button type="button" onclick="switchView('calendar')" class="text-[11px] font-semibold hover:underline" style="color: var(--accent)">Open →</button>
+                </div>
+                <div id="today-calendar-preview" class="space-y-1.5"></div>
+              </div>
+              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-serif text-base font-bold">Active Tasks</h4>
+                  <button type="button" onclick="switchView('tasks')" class="text-[11px] font-semibold hover:underline" style="color: var(--accent)">View all →</button>
+                </div>
+                <div id="today-tasks-preview" class="space-y-1.5"></div>
+              </div>
             </div>
           </div>
+
           <div class="space-y-5 focus-hide">
-            <div class="glass rounded-3xl p-5 space-y-3"><div class="flex items-center justify-between"><h3 class="font-serif text-lg font-bold">Quick Habit Checks</h3><button type="button" onclick="switchView('habits')" class="text-[11px] font-semibold" style="color:var(--accent)">All →</button></div><div id="quick-habits-list" class="space-y-2"></div></div>
-            <div class="glass rounded-3xl p-5 space-y-2.5"><h3 class="font-serif text-lg font-bold">Scratchpad</h3><textarea id="scratchpad-input" rows="5" placeholder="Jot down quick thoughts…" class="w-full rounded-2xl p-3 text-sm" oninput="updateScratchpad(this.value)"></textarea></div>
-            <div class="glass rounded-3xl p-5 space-y-2.5"><h3 class="font-serif text-lg font-bold">Daily Gratitude</h3><textarea id="today-gratitude-input" rows="3" placeholder="What felt good today?" class="w-full rounded-2xl p-3 text-sm" oninput="updateTodayGratitude(this.value)"></textarea></div>
+            <div class="glass rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold">Quick Habit Checks</h3>
+                <button type="button" onclick="switchView('habits')" class="text-[11px] font-semibold hover:underline" style="color: var(--accent)">All →</button>
+              </div>
+              <div id="quick-habits-list" class="space-y-2"></div>
+            </div>
+            <div class="glass rounded-3xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold">Scratchpad</h3>
+                <span class="text-[11px] text-muted">Auto-saved</span>
+              </div>
+              <textarea id="scratchpad-input" rows="5" placeholder="Jot down quick thoughts, links, or reminders…" class="w-full rounded-2xl p-3 text-sm focus:outline-none" oninput="updateScratchpad(this.value)"></textarea>
+            </div>
+            <div class="glass rounded-3xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold">Daily Gratitude</h3>
+                <span class="text-[11px] text-muted">3 small wins</span>
+              </div>
+              <textarea id="today-gratitude-input" rows="3" placeholder="What felt good or calming today?" class="w-full rounded-2xl p-3 text-sm focus:outline-none" oninput="updateTodayGratitude(this.value)"></textarea>
+            </div>
           </div>
         </div>
+
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-4 focus-hide">
-          <h3 class="font-serif text-xl font-bold">Today's Schedule Timeline</h3>
+          <div>
+            <h3 class="font-serif text-xl font-bold">Today's Schedule Timeline</h3>
+            <p class="text-xs text-muted">Time-blocked flow for your day</p>
+          </div>
           <form onsubmit="addScheduleBlock(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input id="sched-time" type="time" required class="rounded-xl px-3 py-2 text-sm" />
-            <input id="sched-title" type="text" required placeholder="Block title…" class="sm:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="sched-title" type="text" required placeholder="Block title (e.g., Deep Work)" class="sm:col-span-2 rounded-xl px-3 py-2 text-sm" />
             <button type="submit" class="accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Add Block</button>
           </form>
           <div id="schedule-list" class="space-y-2"></div>
         </div>
       </section>
 
-      <!-- CALENDAR -->
+      <!-- VIEW 2: CALENDAR -->
       <section id="view-calendar" class="view-section hidden space-y-5">
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 class="font-serif text-2xl font-bold">Calendar &amp; Time-Blocker</h3><p class="text-xs text-muted">Drag events between days &amp; hours</p></div>
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Calendar &amp; Time-Blocker</h3>
+              <p class="text-xs text-muted">Drag events between days &amp; hours — always stays anchored inside its day cell</p>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex items-center p-1 rounded-2xl bg-black/5 border border-[var(--glass-border)] text-xs font-semibold">
-                <button type="button" data-cal-mode="day" onclick="setCalendarMode('day')" class="cal-mode-btn px-3 py-1.5 rounded-xl">Day</button>
-                <button type="button" data-cal-mode="week" onclick="setCalendarMode('week')" class="cal-mode-btn active px-3 py-1.5 rounded-xl">Week</button>
-                <button type="button" data-cal-mode="month" onclick="setCalendarMode('month')" class="cal-mode-btn px-3 py-1.5 rounded-xl">Month</button>
-                <button type="button" data-cal-mode="year" onclick="setCalendarMode('year')" class="cal-mode-btn px-3 py-1.5 rounded-xl">Year</button>
+                <button type="button" data-cal-mode="day" onclick="setCalendarMode('day')" class="cal-mode-btn px-3 py-1.5 rounded-xl transition">Day</button>
+                <button type="button" data-cal-mode="week" onclick="setCalendarMode('week')" class="cal-mode-btn active px-3 py-1.5 rounded-xl transition">Week</button>
+                <button type="button" data-cal-mode="month" onclick="setCalendarMode('month')" class="cal-mode-btn px-3 py-1.5 rounded-xl transition">Month</button>
+                <button type="button" data-cal-mode="year" onclick="setCalendarMode('year')" class="cal-mode-btn px-3 py-1.5 rounded-xl transition">Year</button>
               </div>
-              <button type="button" onclick="shiftCalendarPeriod(-1)" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-bold">‹</button>
-              <button type="button" onclick="jumpCalendarToday()" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-semibold">Today</button>
-              <button type="button" onclick="shiftCalendarPeriod(1)" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-bold">›</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="shiftCalendarPeriod(-1)" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-bold hover:bg-black/5">‹</button>
+                <button type="button" onclick="jumpCalendarToday()" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-semibold hover:bg-black/5">Today</button>
+                <button type="button" onclick="shiftCalendarPeriod(1)" class="px-3 py-1.5 rounded-xl border border-[var(--glass-border)] text-xs font-bold hover:bg-black/5">›</button>
+              </div>
               <span id="cal-period-label" class="text-sm font-semibold px-2"></span>
             </div>
           </div>
-          <form onsubmit="addCalendarEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
-            <input id="cal-title" type="text" required placeholder="Event title…" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
-            <input id="cal-date" type="date" required class="rounded-xl px-3 py-2 text-sm" />
-            <input id="cal-time" type="time" value="10:00" class="rounded-xl px-3 py-2 text-sm" />
-            <select id="cal-tag" class="rounded-xl px-3 py-2 text-sm">
-              <option value="work">💼 Work</option><option value="holiday">🎉 Holiday</option><option value="special">✨ Special</option><option value="leave">🌿 Leave</option><option value="personal">♡ Personal</option>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div id="cal-filter-pills" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setCalendarTagFilter('all')" data-cal-filter="all" class="cal-filter-btn accent-btn px-2.5 py-1 rounded-full font-semibold">All</button>
+              <button type="button" onclick="setCalendarTagFilter('holiday')" data-cal-filter="holiday" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">🎉 Holiday</button>
+              <button type="button" onclick="setCalendarTagFilter('special')" data-cal-filter="special" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">✨ Special Event</button>
+              <button type="button" onclick="setCalendarTagFilter('leave')" data-cal-filter="leave" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">🌿 Leave</button>
+              <button type="button" onclick="setCalendarTagFilter('work')" data-cal-filter="work" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">💼 Imp Work</button>
+              <button type="button" onclick="setCalendarTagFilter('personal')" data-cal-filter="personal" class="cal-filter-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">♡ Personal</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleCustomTagForm()" class="px-2.5 py-1 rounded-full border border-dashed border-[var(--glass-border)] hover:bg-black/5 font-semibold">+ Custom Type</button>
+              <span class="text-muted hidden sm:inline">Tip: Click any day cell to prefill that date</span>
+            </div>
+          </div>
+
+          <!-- Inline Custom Event Type Creator -->
+          <div id="custom-tag-form" class="hidden flex-wrap items-center gap-2 p-3 rounded-2xl bg-black/5 border border-[var(--glass-border)] text-xs">
+            <input id="custom-tag-label" type="text" maxlength="24" placeholder="Type name (e.g., Fitness, Birthday, Study)" class="flex-1 min-w-[160px] rounded-xl px-3 py-1.5 text-xs" />
+            <input id="custom-tag-emoji" type="text" maxlength="4" value="🏷️" title="Emoji icon" class="w-12 rounded-xl px-2 py-1.5 text-xs text-center" />
+            <input id="custom-tag-color" type="color" value="#9b5de5" title="Accent color" class="w-9 h-8 rounded-lg cursor-pointer border border-[var(--glass-border)] p-0.5 bg-transparent" />
+            <button type="button" onclick="addCustomCalendarTag()" class="accent-btn px-3 py-1.5 rounded-xl font-semibold">Save Type</button>
+            <button type="button" onclick="toggleCustomTagForm(false)" class="px-2.5 py-1.5 rounded-xl border border-[var(--glass-border)] hover:bg-black/5 font-semibold">Cancel</button>
+          </div>
+
+          <form onsubmit="addCalendarEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
+            <input id="cal-title" type="text" required placeholder="Event, leave, holiday, or work task…" class="lg:col-span-3 rounded-xl px-3 py-2 text-sm" />
+            <div class="lg:col-span-4 flex items-center gap-1.5 relative" id="cal-dt-wrapper">
+              <input id="cal-datetime" type="hidden" value="2026-12-28T10:00" />
+              <button
+                id="cal-dt-trigger"
+                type="button"
+                onclick="toggleCalDtPopover(event)"
+                class="flex-1 min-w-0 rounded-xl px-3 py-2 text-sm text-left flex items-center justify-between gap-2 transition"
+                title="Pick date and time"
+                aria-label="Pick date and time"
+              >
+                <span id="cal-dt-display" class="truncate font-medium">28/12/2026, 10:00 AM</span>
+                <svg class="w-4 h-4 opacity-70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+                </svg>
+              </button>
+              <label class="flex items-center gap-1 text-[11px] font-semibold text-muted shrink-0 cursor-pointer" title="All-day marker">
+                <input id="cal-all-day" type="checkbox" onchange="toggleCalAllDayInput(this.checked)" class="w-3.5 h-3.5 accent-purple-500 cursor-pointer" />
+                <span>All</span>
+              </label>
+
+              <!-- Custom Combined Date + Time Popover -->
+              <div
+                id="cal-dt-popover"
+                onclick="event.stopPropagation()"
+                class="hidden absolute left-0 top-full mt-2 z-50 glass-strong rounded-2xl p-3.5 shadow-2xl border border-[var(--glass-border)] w-[300px] sm:w-[430px]"
+              >
+                <div class="flex flex-col sm:flex-row gap-3">
+                  <!-- Monthly Calendar Grid -->
+                  <div class="flex-1 min-w-[210px]">
+                    <div class="flex items-center justify-between mb-2">
+                      <button type="button" onclick="shiftCalDtMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-black/10 text-xs font-bold" aria-label="Previous month">‹</button>
+                      <span id="cal-dt-month-label" class="text-xs font-bold">Dec 2026</span>
+                      <button type="button" onclick="shiftCalDtMonth(1)" class="w-7 h-7 rounded-lg hover:bg-black/10 text-xs font-bold" aria-label="Next month">›</button>
+                    </div>
+                    <div class="grid grid-cols-7 text-center text-[10px] font-bold text-muted mb-1">
+                      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                    </div>
+                    <div id="cal-dt-days" class="grid grid-cols-7 gap-0.5 text-center"></div>
+                  </div>
+
+                  <!-- Time Picker with Increment/Decrement Arrows -->
+                  <div class="flex flex-col border-t sm:border-t-0 sm:border-l border-[var(--glass-border)] pt-2.5 sm:pt-0 sm:pl-3 w-full sm:w-[152px] shrink-0 justify-center">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-muted text-center mb-2">Time</div>
+                    <div class="grid grid-cols-3 gap-1.5 items-center text-center">
+                      <!-- Hour Stepper -->
+                      <div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="stepCalDtHour(1)" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Increase hour">▲</button>
+                        <div id="cal-dt-hour-val" class="w-full py-2 rounded-lg accent-soft-bg text-sm font-bold tabular-nums">10</div>
+                        <button type="button" onclick="stepCalDtHour(-1)" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Decrease hour">▼</button>
+                        <span class="text-[9px] font-semibold uppercase text-muted">Hr</span>
+                      </div>
+                      <!-- Minute Stepper -->
+                      <div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="stepCalDtMin(1)" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Increase minutes">▲</button>
+                        <div id="cal-dt-min-val" class="w-full py-2 rounded-lg accent-soft-bg text-sm font-bold tabular-nums">00</div>
+                        <button type="button" onclick="stepCalDtMin(-1)" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Decrease minutes">▼</button>
+                        <span class="text-[9px] font-semibold uppercase text-muted">Min</span>
+                      </div>
+                      <!-- AM/PM Toggle -->
+                      <div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="toggleCalDtAmPm()" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Toggle AM/PM">▲</button>
+                        <button type="button" id="cal-dt-ampm-val" onclick="toggleCalDtAmPm()" class="w-full py-2 rounded-lg accent-btn text-xs font-bold">AM</button>
+                        <button type="button" onclick="toggleCalDtAmPm()" class="w-full h-8 rounded-lg border border-[var(--glass-border)] hover:bg-black/10 text-xs font-bold flex items-center justify-center transition" aria-label="Toggle AM/PM">▼</button>
+                        <span class="text-[9px] font-semibold uppercase text-muted">Period</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-[var(--glass-border)]">
+                  <button type="button" onclick="setCalDtNow()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg hover:bg-black/5">Now</button>
+                  <button type="button" onclick="closeCalDtPopover()" class="accent-btn text-[11px] font-semibold px-3.5 py-1 rounded-lg">Done</button>
+                </div>
+              </div>
+            </div>
+            <select id="cal-tag" onchange="syncEmojiWithTag(this.value)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm">
+              <option value="work">💼 Imp Work</option>
+              <option value="holiday">🎉 Holiday</option>
+              <option value="special">✨ Special Event</option>
+              <option value="leave">🌿 Leave</option>
+              <option value="personal">♡ Personal</option>
             </select>
-            <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-sm font-semibold">+ Add Event</button>
+            <div class="lg:col-span-1 flex gap-1">
+              <input id="cal-emoji" type="text" maxlength="4" value="💼" title="Custom icon/emoji" class="w-full rounded-xl px-2 py-2 text-sm text-center" />
+            </div>
+            <button type="submit" class="lg:col-span-2 accent-btn rounded-xl px-3 py-2 text-sm font-semibold">+ Add Block</button>
           </form>
+
           <div id="calendar-canvas" class="overflow-x-auto"></div>
         </div>
       </section>
 
-      <!-- TASKS -->
+      <!-- VIEW 3: TASKS -->
       <section id="view-tasks" class="view-section hidden space-y-5">
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 class="font-serif text-2xl font-bold">Tasks &amp; Projects</h3>
-            <div class="flex gap-1.5">
+            <div>
+              <h3 class="font-serif text-2xl font-bold">Tasks &amp; Projects</h3>
+              <p class="text-xs text-muted">Organize your inbox, active work, and completed wins</p>
+            </div>
+            <div class="flex items-center gap-1.5">
               <button type="button" onclick="setTaskFilter('all')" data-filter="all" class="task-filter accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">All</button>
               <button type="button" onclick="setTaskFilter('active')" data-filter="active" class="task-filter px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Active</button>
               <button type="button" onclick="setTaskFilter('done')" data-filter="done" class="task-filter px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Done</button>
             </div>
           </div>
+
           <form onsubmit="addTask(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-            <input id="task-title" type="text" required placeholder="New task…" class="sm:col-span-2 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input id="task-title" type="text" required placeholder="New task or deliverable…" class="sm:col-span-2 rounded-xl px-3.5 py-2.5 text-sm" />
             <input id="task-project" type="text" placeholder="Project / Tag" class="rounded-xl px-3.5 py-2.5 text-sm" />
-            <select id="task-priority" class="rounded-xl px-3 py-2.5 text-sm"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
+            <select id="task-priority" class="rounded-xl px-3 py-2.5 text-sm">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
             <button type="submit" class="accent-btn rounded-xl px-4 py-2.5 text-sm font-semibold">+ Add Task</button>
           </form>
+
           <div id="tasks-list" class="space-y-2.5"></div>
         </div>
       </section>
 
-      <!-- ROUTINES / HABITS -->
+      <!-- VIEW 4: ROUTINES & HABITS -->
       <section id="view-habits" class="view-section hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-start justify-between"><div><h3 class="font-serif text-xl font-bold">💧 Hydration Tracker</h3><p id="hydration-summary" class="text-xs text-muted">0 / 8 glasses today</p></div>
-              <div class="flex gap-1.5"><button type="button" onclick="adjustHydration(-1)" class="w-8 h-8 rounded-xl border border-[var(--glass-border)] font-bold">−</button><button type="button" onclick="adjustHydration(1)" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">+1 Glass</button></div>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="font-serif text-xl font-bold">💧 Hydration Tracker</h3>
+                <p id="hydration-summary" class="text-xs text-muted">0 / 8 glasses today</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustHydration(-1)" class="w-8 h-8 rounded-xl border border-[var(--glass-border)] text-sm font-bold hover:bg-black/5">−</button>
+                <button type="button" onclick="adjustHydration(1)" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">+1 Glass</button>
+              </div>
             </div>
-            <div class="w-full h-3 rounded-full bg-black/10 overflow-hidden"><div id="hydration-bar" class="h-full rounded-full transition-all" style="width:0%; background:#38bdf8;"></div></div>
+            <div class="w-full h-3 rounded-full bg-black/10 overflow-hidden">
+              <div id="hydration-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: #38bdf8;"></div>
+            </div>
             <div id="hydration-glasses" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+            <div class="flex items-center justify-between text-xs text-muted pt-1">
+              <span>Daily goal</span>
+              <div class="flex items-center gap-1.5">
+                <input id="hydration-goal-input" type="number" min="1" max="20" value="8" onchange="updateHydrationGoal(this.value)" class="w-16 rounded-lg px-2 py-1 text-center text-xs font-semibold" />
+                <span>glasses</span>
+              </div>
+            </div>
           </div>
+
           <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-start justify-between"><div><h3 class="font-serif text-xl font-bold">🌙 Sleep Tracker</h3><p id="sleep-summary" class="text-xs text-muted">Last logged: —</p></div><span id="sleep-avg-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">7d avg: 0h</span></div>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="font-serif text-xl font-bold">🌙 Sleep Tracker</h3>
+                <p id="sleep-summary" class="text-xs text-muted">Last logged: 7.5 hrs · Restful</p>
+              </div>
+              <span id="sleep-avg-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">7d avg: 0h</span>
+            </div>
             <form onsubmit="logSleep(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="sleep-hours" type="number" step="0.5" min="0" max="16" required placeholder="Hours" class="rounded-xl px-3 py-2 text-sm" />
-              <select id="sleep-quality" class="rounded-xl px-3 py-2 text-sm"><option value="Restful">✨ Restful</option><option value="Good">🌿 Good</option><option value="Light">☁️ Light</option><option value="Groggy">😴 Groggy</option></select>
+              <input id="sleep-hours" type="number" step="0.5" min="0" max="16" required placeholder="Hours (e.g. 7.5)" class="rounded-xl px-3 py-2 text-sm" />
+              <select id="sleep-quality" class="rounded-xl px-3 py-2 text-sm">
+                <option value="Restful">✨ Restful</option>
+                <option value="Good">🌿 Good</option>
+                <option value="Light">☁️ Light</option>
+                <option value="Groggy">😴 Groggy</option>
+              </select>
               <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-sm font-semibold">Log Sleep</button>
             </form>
-            <div id="sleep-history" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+            <div id="sleep-history" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
           </div>
         </div>
+
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif text-xl font-bold">Monthly Habit Tracker</h3>
-            <form onsubmit="addHabit(event)" class="flex gap-2"><input id="habit-name" type="text" required placeholder="Add habit…" class="rounded-xl px-3 py-2 text-sm" /><button type="submit" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">+ Add</button></form>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-xl font-bold">52-Week Consistency Track</h3>
+              <p id="heatmap-stats" class="text-xs text-muted">GitHub-style daily check-ins across the last 364 days</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-muted">
+              <button type="button" onclick="logTodayCheckin()" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold">+ Log Today</button>
+              <span>Less</span>
+              <span class="heatmap-cell hm-0 inline-block"></span>
+              <span class="heatmap-cell hm-1 inline-block"></span>
+              <span class="heatmap-cell hm-2 inline-block"></span>
+              <span class="heatmap-cell hm-3 inline-block"></span>
+              <span class="heatmap-cell hm-4 inline-block"></span>
+              <span>More</span>
+            </div>
           </div>
-          <div id="habit-matrix-grid" class="overflow-x-auto text-xs space-y-2"></div>
+          <div class="overflow-x-auto pb-2">
+            <div id="heatmap-grid" class="inline-grid grid-flow-col grid-rows-7 gap-1 min-w-max"></div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-2">
+              <div>
+                <h3 class="font-serif text-2xl font-bold">Monthly Habit Tracker</h3>
+                <p class="text-xs text-muted">5-week spreadsheet view · click any day cell to toggle <strong>Yes</strong></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="flex items-center gap-1.5 font-semibold text-muted">
+                  <span>Start Date:</span>
+                  <input id="habit-start-date" type="date" onchange="setHabitStartDate(this.value)" class="rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+                </label>
+                <span id="habit-month-label" class="px-3 py-1 rounded-full accent-soft-bg font-bold"></span>
+              </div>
+            </div>
+            <form onsubmit="addHabit(event)" class="flex items-center gap-2">
+              <input id="habit-name" type="text" required placeholder="Add new habit…" class="rounded-xl px-3 py-2 text-sm" />
+              <button type="submit" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">+ Add Habit</button>
+            </form>
+          </div>
+
+          <!-- Daily Habit Completion (%) Bar Chart (35 Days, color-coded by Week 1-5) -->
+          <div class="p-4 rounded-2xl health-subcard space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">Daily Habit Completion (%)</span>
+              <span id="habit-overall-pct" class="text-muted font-semibold">0% this 5-week cycle</span>
+            </div>
+            <div class="overflow-x-auto pb-1">
+              <div id="habit-bar-chart" class="flex items-end gap-1 h-28 min-w-[780px] pt-5 px-1"></div>
+            </div>
+          </div>
+
+          <!-- 5-Week × Multi-Habit Grid -->
+          <div class="overflow-x-auto rounded-2xl border border-[var(--glass-border)]">
+            <div id="habit-matrix-grid" class="min-w-[980px] text-[11px]"></div>
+          </div>
+
+          <!-- Weekly Progress Pie/Donut Charts -->
+          <div id="habit-weekly-pies" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
         </div>
       </section>
 
-      <!-- GYM -->
+      <!-- VIEW 5: GYM -->
       <section id="view-gym" class="view-section hidden space-y-5">
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between"><h3 class="font-serif text-2xl font-bold">Gym &amp; Movement Log</h3><span id="gym-summary-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 sessions</span></div>
-          <form onsubmit="addWeightEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-2xl bg-black/5">
-            <input id="weight-date" type="date" required class="rounded-xl px-3 py-2 text-xs" />
-            <input id="weight-value" type="number" step="0.1" required placeholder="Weight (kg)" class="rounded-xl px-3 py-2 text-xs" />
-            <input id="weight-note" type="text" placeholder="Note (optional)" class="rounded-xl px-3 py-2 text-xs" />
-            <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-xs font-semibold">Save Weight</button>
-          </form>
-          <div id="weight-history" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
-          <form onsubmit="addGymSession(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-2xl bg-black/5">
-            <input id="gym-exercise" type="text" required placeholder="Exercise" class="sm:col-span-2 rounded-xl px-3 py-2 text-sm" />
-            <input id="gym-sets" type="number" min="1" required placeholder="Sets" class="rounded-xl px-3 py-2 text-sm" />
-            <input id="gym-reps" type="number" min="1" required placeholder="Reps" class="rounded-xl px-3 py-2 text-sm" />
-            <button type="submit" class="accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Log Set</button>
-          </form>
-          <div id="gym-sessions-list" class="space-y-2"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Gym &amp; Movement Log</h3>
+              <p class="text-xs text-muted">Track daily weight pixels, sets, reps &amp; visual guides</p>
+            </div>
+            <span id="gym-summary-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 sessions</span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h4 class="font-serif text-lg font-bold">365-Day Weight Pixel Tracker</h4>
+                <p id="weight-summary" class="text-[11px] text-muted">One entry per day · track daily &amp; 7-day trends</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span id="weight-avg-badge" class="px-2.5 py-1 rounded-full health-pill-chip font-semibold">7d avg: —</span>
+                <span id="weight-delta-badge" class="px-2.5 py-1 rounded-full accent-soft-bg font-semibold">No delta yet</span>
+                <span id="weight-streak-badge" class="px-2.5 py-1 rounded-full health-pill-chip font-semibold">0 / 365 days</span>
+              </div>
+            </div>
+            <form onsubmit="addWeightEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="weight-date" type="date" required class="rounded-xl px-3 py-2 text-xs" />
+              <input id="weight-value" type="number" step="0.1" min="20" max="300" required placeholder="Weight (kg)" class="rounded-xl px-3 py-2 text-xs" />
+              <input id="weight-note" type="text" placeholder="Note (optional)" class="rounded-xl px-3 py-2 text-xs" />
+              <button type="submit" class="accent-btn rounded-xl px-3 py-2 text-xs font-semibold">Save Weight</button>
+            </form>
+            <div class="p-3 rounded-2xl health-subcard space-y-2">
+              <div class="overflow-x-auto pb-1">
+                <div id="weight-pixel-grid" class="inline-grid grid-flow-col grid-rows-7 gap-1 min-w-max"></div>
+              </div>
+              <div id="weight-pixel-inspector" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted pt-1 border-t border-[var(--glass-border)]">
+                <span>Click any pixel to inspect, log, or edit that day's weight.</span>
+              </div>
+            </div>
+
+            <div id="weight-history" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div class="xl:col-span-2 space-y-3">
+              <form onsubmit="addGymSession(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
+                <input id="gym-exercise" type="text" required placeholder="Exercise (e.g., Romanian Deadlift)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+                <input id="gym-sets" type="number" min="1" max="30" required placeholder="Sets" class="rounded-xl px-3 py-2 text-sm" />
+                <input id="gym-reps" type="number" min="1" max="200" required placeholder="Reps" class="rounded-xl px-3 py-2 text-sm" />
+                <input id="gym-weight" type="number" step="0.5" min="0" placeholder="kg (optional)" class="rounded-xl px-3 py-2 text-sm" />
+                <button type="submit" class="accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Log Set</button>
+              </form>
+              <div id="gym-sessions-list" class="space-y-2.5"></div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-serif text-base font-bold">Exercise Corner</h4>
+                  <p class="text-[11px] text-muted">4 visual guides · tap to zoom or full screen</p>
+                </div>
+                <button type="button" onclick="openDoAlongModal()" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0">▶ Do Along</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" data-group="All" onclick="setExerciseGroup('All')" class="ex-group-btn accent-btn px-2.5 py-1 rounded-full font-semibold">All (4)</button>
+                <button type="button" data-group="Yoga" onclick="setExerciseGroup('Yoga')" class="ex-group-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">Yoga</button>
+                <button type="button" data-group="Legs" onclick="setExerciseGroup('Legs')" class="ex-group-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">Legs</button>
+                <button type="button" data-group="Recovery" onclick="setExerciseGroup('Recovery')" class="ex-group-btn px-2.5 py-1 rounded-full border border-[var(--glass-border)] font-medium">Recovery</button>
+              </div>
+              <div id="exercise-library-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-serif text-lg font-bold">💃 Video Guides (Zumba &amp; Cardio)</h4>
+                <p class="text-[11px] text-muted">Upload your MP4/MOV video (saved in IndexedDB) or paste a YouTube/video URL</p>
+              </div>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">2 slots</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl glass-strong border border-[var(--glass-border)] space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-muted">Zumba / Cardio Guide #1</p>
+                    <h5 class="font-serif text-base font-bold">DURA Whole Body Fat Burning Workout × 5</h5>
+                  </div>
+                  <button type="button" onclick="openVideoModal('dura')" class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0">⛶ Full Screen</button>
+                </div>
+                <div id="dura-video-player-wrap" class="rounded-xl overflow-hidden border border-[var(--glass-border)] bg-black/80 min-h-[220px] flex items-center justify-center"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    Upload Video File
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" onchange="handleVideoUpload(event, 'dura', 'DURA Whole Body Fat Burning Workout')" />
+                  </label>
+                  <button type="button" onclick="clearVideoSlot('dura')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:text-rose-500">Clear Video</button>
+                </div>
+                <div class="flex gap-2">
+                  <input id="dura-video-url" type="url" placeholder="Or paste YouTube / MP4 URL…" class="flex-1 rounded-xl px-3 py-1.5 text-xs" />
+                  <button type="button" onclick="saveVideoUrl('dura')" class="px-3 py-1.5 rounded-xl text-xs font-semibold accent-soft-bg">Save URL</button>
+                </div>
+                <div class="text-[11px] text-muted leading-relaxed bg-black/5 rounded-xl p-2.5">
+                  <strong class="text-[var(--text-main)]">10-Move Routine:</strong> 1. Touch foot · 2. Knees up · 3. Twist + Leg lift · 4. Twist + Leg lift · 5. Kick back · 6. Knees up · 7. Left crunch · 8. Right crunch · 9. Heels · 10. Pull down + Knees lift
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl glass-strong border border-[var(--glass-border)] space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-muted">Zumba / Cardio Guide #2</p>
+                    <h5 class="font-serif text-base font-bold">Bonus Zumba Guide</h5>
+                  </div>
+                  <button type="button" onclick="openVideoModal('zumba2')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] shrink-0">⛶ Full Screen</button>
+                </div>
+                <div id="zumba2-video-player-wrap" class="rounded-xl overflow-hidden border border-[var(--glass-border)] bg-black/80 min-h-[220px] flex items-center justify-center"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="accent-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    Upload Video File
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" onchange="handleVideoUpload(event, 'zumba2', 'Bonus Zumba Guide')" />
+                  </label>
+                  <button type="button" onclick="clearVideoSlot('zumba2')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:text-rose-500">Clear Video</button>
+                </div>
+                <div class="flex gap-2">
+                  <input id="zumba2-video-url" type="url" placeholder="Or paste YouTube / MP4 URL…" class="flex-1 rounded-xl px-3 py-1.5 text-xs" />
+                  <button type="button" onclick="saveVideoUrl('zumba2')" class="px-3 py-1.5 rounded-xl text-xs font-semibold accent-soft-bg">Save URL</button>
+                </div>
+                <div class="text-[11px] text-muted leading-relaxed bg-black/5 rounded-xl p-2.5">
+                  Ready for your second Zumba routine whenever you want to add it.
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- HEALTH -->
+      <!-- VIEW 5B: HEALTH (VITALS + PERIOD TRACKER) -->
       <section id="view-health" class="view-section hidden space-y-5">
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between"><h3 class="font-serif text-2xl font-bold">Health &amp; Cycle Sanctuary</h3><button type="button" onclick="toggleVitaminTaken()" id="vitamin-toggle-btn" class="accent-btn px-4 py-2 rounded-xl text-xs font-semibold">Mark Vitamin Taken</button></div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <input id="vital-hr" type="number" placeholder="Resting HR (bpm)" class="rounded-xl px-3 py-2 text-sm" />
-            <input id="vital-bp" type="text" placeholder="BP (118/76)" class="rounded-xl px-3 py-2 text-sm" />
-            <input id="vital-spo2" type="number" placeholder="SpO₂ (%)" class="rounded-xl px-3 py-2 text-sm" />
-            <button type="button" onclick="saveVitals()" class="accent-btn rounded-xl px-3 py-2 text-sm font-semibold">Save Vitals</button>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Health &amp; Cycle Sanctuary</h3>
+              <p class="text-xs text-muted">Track your daily vitals, menstrual flow, symptoms &amp; cycle length</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="shiftPeriodYear(-1)" class="w-8 h-8 rounded-xl border border-[var(--glass-border)] text-xs font-bold hover:bg-black/5" aria-label="Previous year">‹</button>
+              <span id="period-year-label" class="text-sm font-bold px-2 tabular-nums">2026</span>
+              <button type="button" onclick="shiftPeriodYear(1)" class="w-8 h-8 rounded-xl border border-[var(--glass-border)] text-xs font-bold hover:bg-black/5" aria-label="Next year">›</button>
+            </div>
           </div>
-          <div id="period-tracker-summary" class="text-xs text-muted"></div>
+
+          <!-- Moved from Gym/Fitness tab -->
+          <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-serif text-lg font-bold">My Vitals</h4>
+                <p id="vitals-updated-label" class="text-[11px] text-muted">Resting HR, blood pressure, SpO₂ &amp; recovery</p>
+              </div>
+              <button type="button" onclick="saveVitals()" class="accent-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">Save Vitals</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded-xl bg-white/40 border border-[var(--glass-border)]">
+                <label for="vital-hr" class="block text-[10px] font-bold uppercase text-muted">Resting HR (bpm)</label>
+                <input id="vital-hr" type="number" min="30" max="220" placeholder="64" class="w-full mt-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div class="p-3 rounded-xl bg-white/40 border border-[var(--glass-border)]">
+                <label for="vital-bp" class="block text-[10px] font-bold uppercase text-muted">Blood Pressure</label>
+                <input id="vital-bp" type="text" placeholder="118/76" class="w-full mt-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div class="p-3 rounded-xl bg-white/40 border border-[var(--glass-border)]">
+                <label for="vital-spo2" class="block text-[10px] font-bold uppercase text-muted">SpO₂ (%)</label>
+                <input id="vital-spo2" type="number" min="50" max="100" placeholder="98" class="w-full mt-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+              <div class="p-3 rounded-xl bg-white/40 border border-[var(--glass-border)]">
+                <label for="vital-readiness" class="block text-[10px] font-bold uppercase text-muted">Readiness / 10</label>
+                <input id="vital-readiness" type="number" min="1" max="10" placeholder="8" class="w-full mt-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Period Tracker (12-Month x 31-Day Pixel Grid + Legend + Cycle Length + Notes) -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 class="font-serif text-2xl font-bold">Period Tracker</h4>
+              <p class="text-[11px] text-muted">Select a color below, then click any day cell in the grid to mark or clear</p>
+            </div>
+
+            <div class="flex flex-col xl:flex-row gap-4 items-start">
+              <!-- Left: 12 Months (J-D) x 31 Days Grid -->
+              <div class="overflow-x-auto pb-2 shrink-0 max-w-full">
+                <div id="period-tracker-grid" class="inline-block min-w-max health-subcard rounded-2xl p-3"></div>
+              </div>
+
+              <!-- Middle: Flow & Symptoms, Cycle Length, Notes tucked right next to grid -->
+              <div class="w-full xl:w-[275px] shrink-0 space-y-3">
+                <div class="p-3.5 rounded-2xl health-subcard space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-muted">Flow &amp; Symptoms</span>
+                    <button type="button" onclick="selectPeriodBrush('clear')" id="period-brush-clear" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[var(--glass-border)] hover:bg-black/5 transition">Eraser</button>
+                  </div>
+                  <div id="period-legend-buttons" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl health-subcard space-y-2.5">
+                  <div class="text-center">
+                    <span class="inline-block px-3 py-0.5 rounded-full health-pill-chip text-xs font-bold">Cycle Length</span>
+                  </div>
+                  <div id="period-cycle-lengths" class="grid grid-cols-4 gap-1.5"></div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl health-subcard space-y-2">
+                  <div class="text-center">
+                    <span class="inline-block px-3 py-0.5 rounded-full health-pill-chip text-xs font-bold">Notes</span>
+                  </div>
+                  <textarea id="period-notes-input" rows="4" oninput="savePeriodNotes(this.value)" placeholder="e.g., Cycle became irregular around April and May…" class="w-full rounded-xl p-2.5 text-xs leading-relaxed"></textarea>
+                </div>
+              </div>
+
+              <!-- Right: Daily Medication / Cute Vitamin Capsule Tile -->
+              <div class="w-full xl:flex-1 min-w-[230px] p-4 rounded-2xl health-subcard flex flex-col items-center text-center space-y-3">
+                <div class="w-full flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-muted">Medication</span>
+                  <span id="vitamin-status-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-black/10 text-muted">Not taken</span>
+                </div>
+
+                <!-- Cute Vitamin Capsule SVG with line eyes & nose -->
+                <button
+                  type="button"
+                  onclick="toggleVitaminTaken()"
+                  class="relative w-36 h-40 flex items-center justify-center rounded-2xl hover:bg-white/40 transition cursor-pointer focus:outline-none"
+                  title="Tap to mark vitamin as taken"
+                  aria-label="Toggle daily vitamin taken"
+                >
+                  <svg id="vitamin-capsule-svg" viewBox="0 0 120 140" class="capsule-character w-32 h-36" aria-hidden="true">
+                    <!-- Sparkles (appear when happy) -->
+                    <g class="capsule-sparkle" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round">
+                      <line x1="20" y1="26" x2="20" y2="38" />
+                      <line x1="14" y1="32" x2="26" y2="32" />
+                      <line x1="100" y1="20" x2="100" y2="30" />
+                      <line x1="95" y1="25" x2="105" y2="25" />
+                      <circle cx="104" cy="54" r="2.5" fill="#fb7185" stroke="none" />
+                      <circle cx="16" cy="60" r="2.5" fill="#38bdf8" stroke="none" />
+                    </g>
+
+                    <!-- Capsule body -->
+                    <rect x="34" y="18" width="52" height="104" rx="26" fill="#fff7ed" stroke="#2d2238" stroke-width="3" />
+                    <!-- Top half color -->
+                    <clipPath id="capsule-top-clip">
+                      <rect x="34" y="18" width="52" height="104" rx="26" />
+                    </clipPath>
+                    <rect x="34" y="18" width="52" height="52" fill="#fda4af" clip-path="url(#capsule-top-clip)" />
+                    <!-- Mid seam -->
+                    <line x1="34" y1="70" x2="86" y2="70" stroke="#2d2238" stroke-width="2.5" />
+                    <!-- Soft glossy highlight -->
+                    <path d="M44 34 Q44 26 52 26" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+
+                    <!-- Neutral Face (default) -->
+                    <g id="capsule-face-neutral" stroke="#2d2238" stroke-width="2.5" stroke-linecap="round" fill="none">
+                      <!-- Line eyes -->
+                      <line x1="48" y1="50" x2="54" y2="50" />
+                      <line x1="66" y1="50" x2="72" y2="50" />
+                      <!-- Little line nose -->
+                      <line x1="60" y1="54" x2="60" y2="59" />
+                      <!-- Gentle straight mouth -->
+                      <line x1="56" y1="64" x2="64" y2="64" />
+                    </g>
+
+                    <!-- Happy Face (when vitamin is taken) -->
+                    <g id="capsule-face-happy" class="hidden" stroke="#2d2238" stroke-width="2.5" stroke-linecap="round" fill="none">
+                      <!-- Happy curved line eyes -->
+                      <path d="M46 52 Q50 46 54 52" />
+                      <path d="M66 52 Q70 46 74 52" />
+                      <!-- Rosy cheeks -->
+                      <circle cx="44" cy="58" r="3.5" fill="#fb7185" fill-opacity="0.55" stroke="none" />
+                      <circle cx="76" cy="58" r="3.5" fill="#fb7185" fill-opacity="0.55" stroke="none" />
+                      <!-- Little line nose -->
+                      <line x1="60" y1="54" x2="60" y2="59" />
+                      <!-- Happy smile -->
+                      <path d="M54 63 Q60 69 66 63" />
+                    </g>
+                  </svg>
+                </button>
+
+                <div class="space-y-0.5">
+                  <p id="vitamin-title" class="font-serif text-base font-bold">Daily Vitamin</p>
+                  <p id="vitamin-subtitle" class="text-[11px] text-muted">Tap the capsule or button when taken</p>
+                </div>
+
+                <button
+                  id="vitamin-toggle-btn"
+                  type="button"
+                  onclick="toggleVitaminTaken()"
+                  class="accent-btn w-full py-2 px-4 rounded-xl text-xs font-semibold shadow-sm"
+                >
+                  Mark Vitamin Taken
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- KITCHEN -->
+      <!-- VIEW 6: KITCHEN -->
       <section id="view-kitchen" class="view-section hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="glass rounded-3xl p-5 space-y-4">
-            <h3 class="font-serif text-xl font-bold">Meal Plan</h3>
-            <form onsubmit="addMealPlan(event)" class="flex gap-2">
-              <select id="meal-slot" class="rounded-xl px-3 py-2 text-sm"><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select>
-              <input id="meal-name" type="text" required placeholder="Meal idea…" class="flex-1 rounded-xl px-3 py-2 text-sm" />
+          <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-xl font-bold">Meal Plan</h3>
+                <p class="text-xs text-muted">Daily meals &amp; check-offs</p>
+              </div>
+              <span id="meal-count-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0/0 done</span>
+            </div>
+            <form onsubmit="addMealPlan(event)" class="flex flex-wrap gap-2">
+              <select id="meal-slot" class="rounded-xl px-3 py-2 text-sm">
+                <option value="Breakfast">Breakfast</option><option value="Lunch">Lunch</option>
+                <option value="Snack">Snack</option><option value="Dinner">Dinner</option>
+              </select>
+              <input id="meal-name" type="text" required placeholder="Meal idea…" class="flex-1 min-w-[160px] rounded-xl px-3 py-2 text-sm" />
               <button type="submit" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">+ Add</button>
             </form>
             <div id="meals-list" class="space-y-2"></div>
           </div>
-          <div class="glass rounded-3xl p-5 space-y-4">
-            <div class="flex items-center justify-between"><h3 class="font-serif text-xl font-bold">Grocery List</h3><button type="button" onclick="clearCheckedGroceries()" class="text-xs text-muted hover:text-rose-500">Clear checked</button></div>
+
+          <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif text-xl font-bold">Grocery List</h3>
+              <button type="button" onclick="clearCheckedGroceries()" class="text-xs font-semibold text-muted hover:text-rose-500">Clear checked</button>
+            </div>
             <form onsubmit="addGroceryItem(event)" class="flex gap-2">
-              <input id="grocery-name" type="text" required placeholder="Add item…" class="flex-1 rounded-xl px-3 py-2 text-sm" />
+              <input id="grocery-name" type="text" required placeholder="Add grocery item…" class="flex-1 rounded-xl px-3 py-2 text-sm" />
               <button type="submit" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">+ Add</button>
             </form>
             <div id="grocery-list" class="space-y-2"></div>
           </div>
         </div>
+
+        <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif text-xl font-bold">Recipe Box</h3>
+              <p class="text-xs text-muted">Click any recipe to view or edit</p>
+            </div>
+            <span id="recipe-count-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 recipes</span>
+          </div>
+          <form onsubmit="addRecipe(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="recipe-title" type="text" required placeholder="Recipe title…" class="sm:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="recipe-time" type="text" placeholder="Time (e.g., 15m)" class="rounded-xl px-3 py-2 text-sm" />
+            <select id="recipe-tag" class="rounded-xl px-3 py-2 text-sm">
+              <option value="Breakfast">Breakfast</option><option value="Lunch">Lunch</option>
+              <option value="Snack">Snack</option><option value="Dinner">Dinner</option>
+            </select>
+            <textarea id="recipe-ingredients" rows="2" required placeholder="Ingredients (comma or line separated)" class="sm:col-span-2 rounded-xl p-2.5 text-sm"></textarea>
+            <textarea id="recipe-steps" rows="2" required placeholder="Cooking steps…" class="sm:col-span-2 rounded-xl p-2.5 text-sm"></textarea>
+            <button type="submit" class="sm:col-span-4 accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Save Recipe</button>
+          </form>
+          <div id="recipes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
       </section>
 
-      <!-- INVENTORY -->
+      <!-- VIEW 7: INVENTORY -->
       <section id="view-inventory" class="view-section hidden space-y-5">
         <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between"><h3 class="font-serif text-2xl font-bold">Home Inventory</h3><span id="inventory-total-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 items</span></div>
-          <form onsubmit="addInventoryItem(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <input id="inv-name" type="text" required placeholder="Item name" class="sm:col-span-2 rounded-xl px-3 py-2 text-sm" />
-            <select id="inv-category" class="rounded-xl px-3 py-2 text-sm"><option>Pantry</option><option>Stationery</option><option>Skin Care</option><option>Cosmetics</option><option>Detergents &amp; Cleaning</option></select>
-            <input id="inv-qty" type="number" min="0" value="1" class="rounded-xl px-3 py-2 text-sm" />
-            <button type="submit" class="accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Add</button>
-          </form>
-          <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-        </div>
-      </section>
-
-      <!-- WEALTH -->
-      <section id="view-wealth" class="view-section hidden space-y-5">
-        <div class="money-card rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div><h3 class="font-serif text-2xl font-bold">Wealth 360 Dashboard</h3><p class="text-xs text-muted">Accounts, cards, investments, savings, income, bills &amp; spends</p></div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="exportWealthToXlsx()" class="money-save-btn px-3.5 py-2 rounded-xl text-xs font-semibold">📤 Export .xlsx</button>
-              <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">📊 Sync to Sheet</button>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Home Inventory</h3>
+              <p class="text-xs text-muted">Track stock across pantry, stationery, skin care, cosmetics &amp; cleaning essentials</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="inventory-total-badge" class="text-xs font-semibold px-3 py-1 rounded-full accent-soft-bg">0 items</span>
+              <span id="inventory-low-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-rose-500/15 text-rose-600">0 to restock</span>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-black/5 text-xs font-semibold">
-            <button type="button" data-wtab="overview" onclick="setWealthTab('overview')" class="wtab-btn accent-btn px-3 py-1.5 rounded-xl">📊 Overview</button>
-            <button type="button" data-wtab="accounts" onclick="setWealthTab('accounts')" class="wtab-btn px-3 py-1.5 rounded-xl">🏦 Accounts</button>
-            <button type="button" data-wtab="cards" onclick="setWealthTab('cards')" class="wtab-btn px-3 py-1.5 rounded-xl">💳 Credit Cards</button>
-            <button type="button" data-wtab="investments" onclick="setWealthTab('investments')" class="wtab-btn px-3 py-1.5 rounded-xl">📈 Investments</button>
-            <button type="button" data-wtab="savings" onclick="setWealthTab('savings')" class="wtab-btn px-3 py-1.5 rounded-xl">🏺 Savings</button>
-            <button type="button" data-wtab="income" onclick="setWealthTab('income')" class="wtab-btn px-3 py-1.5 rounded-xl">💰 Income</button>
-            <button type="button" data-wtab="bills" onclick="setWealthTab('bills')" class="wtab-btn px-3 py-1.5 rounded-xl">🧾 Bills</button>
-            <button type="button" data-wtab="spends" onclick="setWealthTab('spends')" class="wtab-btn px-3 py-1.5 rounded-xl">🛍️ Spends</button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-inv-cat="All" onclick="setInventoryCategory('All')" class="inv-cat-btn accent-btn px-3 py-1.5 rounded-full text-xs font-semibold">All Cupboards</button>
+            <button type="button" data-inv-cat="Pantry" onclick="setInventoryCategory('Pantry')" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--glass-border)]">🌾 Pantry</button>
+            <button type="button" data-inv-cat="Stationery" onclick="setInventoryCategory('Stationery')" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--glass-border)]">✏️ Stationery</button>
+            <button type="button" data-inv-cat="Skin Care" onclick="setInventoryCategory('Skin Care')" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--glass-border)]">🧴 Skin Care</button>
+            <button type="button" data-inv-cat="Cosmetics" onclick="setInventoryCategory('Cosmetics')" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--glass-border)]">💄 Cosmetics</button>
+            <button type="button" data-inv-cat="Detergents & Cleaning" onclick="setInventoryCategory('Detergents & Cleaning')" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--glass-border)]">🧼 Detergents &amp; Cleaning</button>
           </div>
-          <div id="wealth-kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
-          <div id="wealth-tab-content" class="space-y-4"></div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="inventory-low-toggle" type="button" onclick="toggleInventoryLowOnly()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Need Restock Only</button>
+            <input id="inventory-search" type="search" oninput="renderInventory()" placeholder="Search item or note…" class="flex-1 min-w-[200px] rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+
+          <form onsubmit="addInventoryItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]">
+            <input id="inv-name" type="text" required placeholder="Item name (e.g., Dish soap, Gel pens)" class="lg:col-span-3 rounded-xl px-3 py-2 text-sm" />
+            <select id="inv-category" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm">
+              <option value="Pantry">🌾 Pantry</option>
+              <option value="Stationery">✏️ Stationery</option>
+              <option value="Skin Care">🧴 Skin Care</option>
+              <option value="Cosmetics">💄 Cosmetics</option>
+              <option value="Detergents & Cleaning">🧼 Detergents &amp; Cleaning</option>
+            </select>
+            <input id="inv-qty" type="number" min="0" value="1" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-unit" type="text" placeholder="Unit (pcs)" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-min" type="number" min="0" value="1" title="Restock threshold" class="lg:col-span-1 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-exp" type="date" title="Expiry date (optional)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-shelf" type="text" placeholder="Shelf life (e.g., 12m, 2 yrs)" class="lg:col-span-2 rounded-xl px-3 py-2 text-sm" />
+            <input id="inv-note" type="text" placeholder="Brand / shelf note" class="lg:col-span-10 rounded-xl px-3 py-2 text-sm" />
+            <button type="submit" class="lg:col-span-2 accent-btn rounded-xl px-4 py-2 text-sm font-semibold">+ Add Stock</button>
+          </form>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div id="inventory-cupboards" class="lg:col-span-4 space-y-2.5 p-3.5 rounded-2xl bg-black/5 border border-[var(--glass-border)]"></div>
+            <div id="inventory-drawer" class="lg:col-span-8 p-4 sm:p-5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-[var(--glass-border)]">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-muted">Open Cupboard Drawer</p>
+                  <h4 id="inventory-drawer-title" class="font-serif text-xl font-bold">Pantry Drawer</h4>
+                  <p id="inventory-drawer-subtitle" class="text-xs text-muted">Items marked "Skip buying" are already well stocked</p>
+                </div>
+                <div id="inventory-drawer-summary" class="flex items-center gap-1.5 text-xs"></div>
+              </div>
+              <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- LIFE VAULT -->
+      <!-- VIEW 8: WEALTH 360 DASHBOARD -->
+      <section id="view-wealth" class="view-section hidden space-y-5">
+        <div class="money-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <!-- Header & Excel Sync Controls -->
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Wealth 360 Dashboard</h3>
+              <p id="money-subtitle" class="text-xs text-muted mt-0.5">Private Excel-synced accounts, cards, investments, savings, income, bills &amp; spends</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5 cursor-pointer flex items-center gap-1.5">
+                <span>📥</span><span>Import .xlsx</span>
+                <input id="wealth-xlsx-import" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" onchange="importWealthFromXlsx(event)" />
+              </label>
+              <button type="button" onclick="exportWealthToXlsx()" class="money-save-btn px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <span>📤</span><span>Export .xlsx</span>
+              </button>
+              <button type="button" onclick="syncToGoogleSheet('wealth')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5 flex items-center gap-1.5">
+                <span>📊</span><span>Sync to Sheet</span>
+              </button>
+              <button type="button" onclick="rolloverMonthMoney()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)] hover:bg-black/5">
+                Start Fresh Month
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Navigation -->
+          <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-black/5 border border-[var(--glass-border)] text-xs font-semibold">
+            <button type="button" data-wtab="overview" onclick="setWealthTab('overview')" class="wtab-btn accent-btn px-3 py-1.5 rounded-xl transition">📊 Overview</button>
+            <button type="button" data-wtab="accounts" onclick="setWealthTab('accounts')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">🏦 Accounts</button>
+            <button type="button" data-wtab="cards" onclick="setWealthTab('cards')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">💳 Credit Cards</button>
+            <button type="button" data-wtab="investments" onclick="setWealthTab('investments')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">📈 Investments</button>
+            <button type="button" data-wtab="savings" onclick="setWealthTab('savings')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">🏺 Savings</button>
+            <button type="button" data-wtab="income" onclick="setWealthTab('income')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">💰 Income</button>
+            <button type="button" data-wtab="bills" onclick="setWealthTab('bills')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">🧾 Bills</button>
+            <button type="button" data-wtab="spends" onclick="setWealthTab('spends')" class="wtab-btn px-3 py-1.5 rounded-xl transition hover:bg-black/5">🛍️ Spends</button>
+          </div>
+
+          <!-- Executive KPI Summary Row -->
+          <div id="wealth-kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+
+          <!-- Dynamic Sub-Tab Content Area -->
+          <div id="wealth-tab-content" class="space-y-5"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: LIFE VAULT -->
       <section id="view-vault" class="view-section hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
@@ -452,55 +1295,20 @@
             </form>
             <div id="books-list" class="space-y-2"></div>
           </div>
+
           <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
             <h3 class="font-serif text-xl font-bold">Journal Notes</h3>
             <form onsubmit="addJournalEntry(event)" class="space-y-2">
-              <textarea id="journal-text" rows="3" required placeholder="Reflect on your day…" class="w-full rounded-xl p-3 text-sm"></textarea>
+              <textarea id="journal-text" rows="3" required placeholder="Reflect on your day, gratitude, or ideas…" class="w-full rounded-xl p-3 text-sm"></textarea>
               <button type="submit" class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">Save Entry</button>
             </form>
-            <div id="journal-list" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- LEARN CORNER -->
-      <section id="view-learn" class="view-section hidden space-y-5">
-        <div class="glass rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p id="learn-time-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full accent-soft-bg mb-1.5">Auto Mode</p>
-              <h3 class="font-serif text-2xl sm:text-3xl font-bold">Learning Corner ♡</h3>
-              <p id="learn-teacher-greeting" class="text-xs text-muted mt-0.5">Your friendly Seoul × Paris tutor — tiny steps from the very basics.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="flex items-center p-1 rounded-2xl bg-black/5 border border-[var(--glass-border)] text-xs font-semibold">
-                <button type="button" id="learn-tab-ko" onclick="setLearnLanguage('ko')" class="px-3.5 py-1.5 rounded-xl transition">🇰🇷 Korean</button>
-                <button type="button" id="learn-tab-fr" onclick="setLearnLanguage('fr')" class="px-3.5 py-1.5 rounded-xl transition">🇫🇷 French</button>
-              </div>
-              <span id="learn-xp-badge" class="text-xs font-bold px-3 py-1.5 rounded-full accent-soft-bg">0 XP</span>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-            <div class="xl:col-span-2 space-y-4">
-              <div id="learn-lesson-pills" class="flex flex-wrap gap-2"></div>
-              <div id="learn-lesson-stage" class="p-4 sm:p-5 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-4"></div>
-            </div>
-            <div class="space-y-4">
-              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-3">
-                <div class="flex items-center justify-between"><h4 class="font-serif text-lg font-bold">Quick Quiz</h4><button type="button" onclick="nextLearnQuiz()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[var(--glass-border)]">New Q</button></div>
-                <div id="learn-quiz-area" class="space-y-2.5"></div>
-              </div>
-              <div class="p-4 rounded-2xl bg-black/5 border border-[var(--glass-border)] space-y-2.5">
-                <h4 class="font-serif text-lg font-bold">Practice Notebook</h4>
-                <textarea id="learn-notes-input" rows="5" placeholder="Write Hangul syllables or French words…" oninput="saveLearnNotes(this.value)" class="w-full rounded-2xl p-3 text-xs"></textarea>
-              </div>
-            </div>
+            <div id="journal-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
