@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hearth &amp; Hour — Daily Sanctuary &amp; Planner</title>
+  <title>Bora &amp; Seine — Daily Sanctuary &amp; Planner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script type="module">
@@ -1101,7 +1101,7 @@
         <div>
           <div class="sidebar-header flex items-center justify-between gap-2 pb-4 border-b border-[var(--glass-border)]">
             <div class="sidebar-label min-w-0">
-              <h1 class="font-serif text-xl font-bold leading-tight">Hearth &amp; Hour</h1>
+              <h1 class="font-serif text-xl font-bold leading-tight">Bora &amp; Seine</h1>
               <p class="text-xs text-muted">Sanctuary Planner</p>
             </div>
             <button
@@ -2231,7 +2231,7 @@
         { id: 's3', time: '21:30', title: 'Wind down & reading' },
       ],
       tasks: [
-        { id: 't1', title: 'Map 5 BT21 backgrounds in Settings', project: 'Hearth & Hour', priority: 'high', done: false },
+        { id: 't1', title: 'Map 5 BT21 backgrounds in Settings', project: 'Bora & Seine', priority: 'high', done: false },
         { id: 't2', title: 'Log grocery & coffee receipts', project: 'Wealth', priority: 'medium', done: false },
       ],
       habits: [
@@ -2372,7 +2372,7 @@
         { id: 'b1', title: 'Atomic Habits — James Clear', done: false },
       ],
       journal: [
-        { id: 'j1', date: new Date().toLocaleDateString(), text: 'Started using Hearth & Hour to keep routines calm and visual.' },
+        { id: 'j1', date: new Date().toLocaleDateString(), text: 'Started using Bora & Seine to keep routines calm and visual.' },
       ],
     };
 
@@ -5193,7 +5193,7 @@
       const wb = XLSX.utils.book_new();
 
       const dashboardRows = [
-        ['Hearth & Hour — Wealth 360 Dashboard', new Date().toLocaleDateString('en-IN')],
+        ['Bora & Seine — Wealth 360 Dashboard', new Date().toLocaleDateString('en-IN')],
         [],
         ['Metric', 'Amount (INR)'],
         ['Net Worth', t.netWorth],
@@ -5247,8 +5247,8 @@
         Date: s.date || '', Description: s.desc, Category: s.category, 'Amount (INR)': s.amount, 'Payment Method': s.method || 'UPI', Notes: s.notes || '',
       }))), 'Spends');
 
-      XLSX.writeFile(wb, 'Hearth_and_Hour_Wealth_Dashboard.xlsx');
-      showToast('Exported Hearth_and_Hour_Wealth_Dashboard.xlsx');
+      XLSX.writeFile(wb, 'Bora_and_Seine_Wealth_Dashboard.xlsx');
+      showToast('Exported Bora_and_Seine_Wealth_Dashboard.xlsx');
     }
 
     function saveGSheetSettings() {
@@ -5264,7 +5264,7 @@
       const pt = ensurePeriodTracker();
 
       const dashboard = [
-        ['Hearth & Hour — Full Planner Monthly Export', todayIso],
+        ['Bora & Seine — Full Planner Monthly Export', todayIso],
         [],
         ['Metric', 'Value'],
         ['Priorities Done', `${(state.priorities || []).filter((p) => p.done).length} / ${(state.priorities || []).length || 3}`],
@@ -5334,7 +5334,7 @@
       const t = computeWealthTotals();
       return {
         Dashboard: [
-          ['Hearth & Hour — Wealth 360', new Date().toLocaleDateString('en-IN')],
+          ['Bora & Seine — Wealth 360', new Date().toLocaleDateString('en-IN')],
           [],
           ['Metric', 'Amount (INR)'],
           ['Net Worth', t.netWorth],
