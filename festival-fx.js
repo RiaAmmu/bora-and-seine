@@ -5,7 +5,7 @@ window.FestivalFX = (() => {
   const pick = (a) => a[Math.random() * a.length | 0];
   const SCENES = {
     newyear: ['fireworks', 'snow', 'poppers', 'champagne'], diwali: ['fireworks', 'grand', 'toran', 'lanterns', 'rangoli', 'diyas'],
-    dussehra: ['toran', 'lanterns', 'rangoli', 'diyas', 'petals'], christmas: ['snow', 'santa'], holi: ['powder'],
+    dussehra: ['toran', 'lanterns', 'rangoli', 'diyas', 'petals'], christmas: ['snow', 'border', 'santa'], holi: ['powder'],
     pongal: ['kites', 'petals'], janmashtami: ['feathers'], republic: ['confetti'], birthday: ['balloons', 'confetti']
   };
 
@@ -38,10 +38,24 @@ window.FestivalFX = (() => {
     const kites = has('kites') ? many(5, () => ({ col: pick(['#ef4444', '#8b5cf6', '#10b981', '#f59e0b']) })) : [];
 
     const oval = (x, y, rx, ry, fill, rot = 0) => {
+      if (typeof fill === 'string' && fill.length === 7 && Math.abs(rx) > 4) {
+        const r = Math.max(Math.abs(rx), Math.abs(ry));
+        const g = c.createRadialGradient(x - rx * 0.4, y - ry * 0.45, 0, x, y, r * 1.25);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, fill); g.addColorStop(1, fill); fill = g;
+      }
       c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot, 0, 7); c.fill();
     };
     const line = (x1, y1, x2, y2, col, w) => {
       c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    };
+    const face = (x, y, k) => {
+      const blink = (performance.now() + x * 7) % 3200 < 140;
+      [-1, 1].forEach((d) => {
+        oval(x + d * 5 * k, y, 2.4 * k, (blink ? 0.4 : 3) * k, '#2b1a12');
+        if (!blink) oval(x + d * 5 * k - 0.8 * k, y - 1.2 * k, 0.9 * k, 0.9 * k, '#fff');
+        oval(x + d * 9 * k, y + 4 * k, 3 * k, 2 * k, '#ff6b8a88');
+      });
+      c.strokeStyle = '#2b1a12'; c.lineWidth = 1.3 * k; c.beginPath(); c.arc(x, y + 3 * k, 2.6 * k, 0.2, Math.PI - 0.2); c.stroke();
     };
     const move = (p, vy, sway, dt) => {
       p.a += p.s * dt; p.y += vy * p.z * dt; p.x += Math.sin(p.a) * sway * dt;
@@ -118,7 +132,7 @@ window.FestivalFX = (() => {
         move(p, -45, 14, dt);
         const r = 26 * p.z;
         line(p.x, p.y + r * 1.25, p.x + Math.sin(p.a * 2) * 8, p.y + r * 3, '#9ca3af', 1);
-        oval(p.x, p.y, r, r * 1.25, p.col); oval(p.x - r * 0.35, p.y - r * 0.45, r * 0.18, r * 0.3, '#ffffff88', 0.5);
+        oval(p.x, p.y, r, r * 1.25, p.col); face(p.x, p.y, p.z * 1.5);
       });
       kites.forEach((p, i) => {
         p.a += p.s * dt;
@@ -152,7 +166,7 @@ window.FestivalFX = (() => {
         c.moveTo(-18, 60); c.lineTo(-18, -5); c.quadraticCurveTo(-18, -22, -7, -34); c.lineTo(-6, -62); c.lineTo(6, -62);
         c.lineTo(7, -34); c.quadraticCurveTo(18, -22, 18, -5); c.lineTo(18, 60); c.fill();
         c.fillStyle = '#d4af37'; c.fillRect(-7, -62, 14, 18);
-        c.fillStyle = '#f5ecd7'; c.fillRect(-18, 8, 36, 28);
+        c.fillStyle = '#f5ecd7'; c.fillRect(-18, 2, 36, 34); face(0, 15, 1.1);
         for (let i = 0; i < 34; i++) {
           const q = (t / 900 + i / 34) % 1, spread = ((i * 37) % 21 - 10) * 4 * q;
           oval(spread, -64 - 150 * q + 120 * q * q, 1.5 + (i % 3), 1.5 + (i % 3), `rgba(234,179,8,${1 - q})`);
@@ -160,24 +174,81 @@ window.FestivalFX = (() => {
         c.restore();
       });
 
+      if (has('santa')) [52, W - 52].forEach((x, i) => {
+        const y = H - 30, tilt = Math.sin(t / 600 + i * 2) * 0.08;
+        c.save(); c.translate(x, y); c.rotate(tilt);
+        oval(0, 4, 30, 27, '#eef6ff'); oval(0, -32, 22, 21, '#f5faff'); face(0, -36, 1.1);
+        oval(0, -14, 21, 6, i ? '#15803d' : '#dc2626'); oval(10, -3, 5, 11, i ? '#15803d' : '#dc2626', -0.3);
+        oval(0, -53, 17, 5, '#374151'); oval(0, -62, 11, 10, '#374151'); oval(0, -2, 3, 3, '#374151'); oval(0, 10, 3, 3, '#374151');
+        c.restore();
+      });
+
       if (has('santa')) {
         const sx = (t * 0.09) % (W + 500) - 250, sy = H * 0.18 + Math.sin(t / 700) * 18;
         c.save(); c.translate(sx, sy); c.scale(W < 600 ? 0.65 : 1, W < 600 ? 0.65 : 1);
-        line(0, -8, 190, -14, '#b08d57', 1.5);
-        [95, 165].forEach((x, n) => {
-          const step = Math.sin(t / 110 + n * 2) * 9;
-          [[-16, step], [-10, -step], [12, -step], [18, step]].forEach(([lx, k]) => line(x + lx, 4, x + lx + k, 30, '#6b4226', 3.5));
-          oval(x, 0, 25, 13, '#8b5a2b'); line(x + 17, -4, x + 31, -22, '#8b5a2b', 9);
-          oval(x + 35, -25, 11, 7, '#8b5a2b', 0.25); oval(x + 45, -23, 3, 3, n ? '#ef4444' : '#3b2314');
-          [[-6, -18], [2, -20]].forEach(([ax, ay]) => { line(x + 31, -30, x + 31 + ax, -30 + ay, '#c9a66b', 2); line(x + 31 + ax / 2, -30 + ay / 2, x + 39 + ax / 2, -36 + ay / 2, '#c9a66b', 2); });
+        c.lineCap = 'round';
+        line(0, -8, 185, -12, '#d4af37', 2);
+        [100, 180].forEach((x, n) => {
+          const step = Math.sin(t / 130 + n * 2) * 7, bob = Math.abs(Math.sin(t / 130 + n * 2)) * -4;
+          c.save(); c.translate(x, bob);
+          [[-13, step], [-5, -step], [8, -step], [16, step]].forEach(([lx, k]) => { line(lx, 8, lx + k, 24, '#a0673a', 7); oval(lx + k, 26, 4, 3, '#4a2c17'); });
+          oval(-22, -6, 6, 6, '#fff3e0'); oval(0, 2, 23, 16, '#b97a47'); oval(2, 7, 14, 9, '#f3d2a8');
+          [-1, 1].forEach((d) => {
+            line(20 + d * 8, -36, 20 + d * 15, -52, '#d9a066', 4); line(20 + d * 12, -45, 20 + d * 22, -46, '#d9a066', 3);
+            oval(20 + d * 19, -28, 8, 4.5, '#a0673a', d * 0.5);
+          });
+          oval(20, -23, 18, 17, '#c4864f'); face(20, -26, 1);
+          oval(20, -16, 8, 6, '#f3d2a8');
+          oval(20, -19, 4, 3.5, n ? '#ef4444' : '#5b3620');
+          if (n) oval(20, -19, 10, 10, '#ef444440');
+          oval(2, -8, 5, 5, '#facc15');
+          c.restore();
         });
         oval(-42, -22, 17, 20, '#7c5a3a');
-        oval(-8, -20, 15, 19, '#c81e1e'); oval(-6, -43, 9, 9, '#f1c7a5'); oval(-3, -37, 10, 8, '#fff');
-        c.fillStyle = '#c81e1e'; c.beginPath(); c.moveTo(-15, -48); c.lineTo(3, -50); c.lineTo(-22, -66); c.fill(); oval(-22, -66, 4, 4, '#fff');
+        [[-60, -34, 22, '#15803d', '#fbbf24'], [-40, -50, 18, '#7c3aed', '#fff'], [-28, -31, 20, '#dc2626', '#fde68a']].forEach(([x, y, z, box, bow]) => {
+          c.fillStyle = box; c.fillRect(x, y, z, z);
+          line(x + z / 2, y, x + z / 2, y + z, bow, 3); line(x, y + z / 2, x + z, y + z / 2, bow, 3);
+          oval(x + z / 2 - 4, y - 2, 4, 2.5, bow, 0.5); oval(x + z / 2 + 4, y - 2, 4, 2.5, bow, -0.5);
+        });
+        for (let i = 0; i < 16; i++) {
+          const q = (t / 1200 + i / 16) % 1;
+          oval(-66 - q * 130, 16 + Math.sin(i * 5) * 14, 2.5 * (1 - q), 2.5 * (1 - q), `rgba(234,179,8,${1 - q})`);
+        }
+        oval(-8, -16, 19, 18, '#dc2626'); oval(-8, -11, 19, 3.5, '#3b2314'); oval(-2, -11, 4, 4, '#facc15');
+        oval(-4, -42, 18, 17, '#ffd9bd');
+        [[-16, -34], [-9, -28], [0, -26], [9, -29], [14, -35]].forEach(([x, y]) => oval(x, y, 8, 7, '#fdfdfd'));
+        face(-3, -44, 1.1); oval(-7, -35, 6, 3.5, '#fdfdfd', 0.3); oval(1, -35, 6, 3.5, '#fdfdfd', -0.3);
+        c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(-22, -52); c.quadraticCurveTo(-4, -82, -34, -68); c.quadraticCurveTo(-24, -66, -22, -52); c.moveTo(-22, -53); c.quadraticCurveTo(0, -76, 15, -52); c.fill();
+        oval(-34, -67, 6, 6, '#fdfdfd'); oval(-4, -54, 20, 5, '#fdfdfd', -0.05);
+        const wave = Math.sin(t / 180) * 5; line(6, -20, 20, -32 + wave, '#dc2626', 7); oval(22, -34 + wave, 5, 5, '#15803d');
         c.fillStyle = '#a91b1b'; c.beginPath(); c.moveTo(-62, -22); c.quadraticCurveTo(-52, 18, -8, 14); c.quadraticCurveTo(28, 12, 30, -14); c.lineTo(6, -6); c.lineTo(-38, -6); c.fill();
         c.strokeStyle = '#d4af37'; c.lineWidth = 3; c.beginPath(); c.moveTo(-62, 22); c.lineTo(20, 24); c.quadraticCurveTo(44, 22, 36, 4); c.stroke();
         line(-40, 12, -44, 23, '#d4af37', 2); line(5, 13, 8, 23, '#d4af37', 2);
         c.restore();
+      }
+
+      if (has('border')) {
+        const branch = (x, y, a) => {
+          c.save(); c.translate(x, y); c.rotate(a); line(0, 0, 34, 0, '#6b4226', 2);
+          for (let i = 2; i < 34; i += 3) { const n = 13 - i / 4; line(i, 0, i + 8, -n, '#166534', 1.8); line(i, 0, i + 8, n, '#15803d', 1.8); }
+          c.restore();
+        };
+        const bulbs = ['#ef4444', '#facc15', '#38bdf8', '#a855f7'];
+        for (let x = 0, i = 0; x <= W; x += 28, i++) {
+          const y = 6 + Math.sin(i * 0.8) * 5;
+          branch(x, y, 0.35); branch(x + 30, y, Math.PI - 0.35);
+          const on = (Math.floor(t / 500) + i) % 3 > 0;
+          if (on) oval(x + 14, y + 15, 10, 10, bulbs[i % 4] + '40');
+          oval(x + 14, y + 15, 3.5, 5.5, on ? bulbs[i % 4] : '#9ca3af');
+          if (i % 5 === 2) {
+            line(x, y, x, y + 30, '#b08d57', 1); oval(x, y + 40, 11, 11, i % 2 ? '#b91c1c' : '#d4a017');
+            oval(x - 4, y + 36, 3, 4, '#ffffff99', 0.6);
+          }
+        }
+        for (let y = 40, i = 0; y < H; y += 30, i++) {
+          branch(0, y, 0.9); branch(W, y, Math.PI - 0.9);
+          if (i % 5 === 3) [6, W - 6].forEach((x) => { oval(x, y, 4, 4, '#dc2626'); oval(x + 3, y + 6, 4, 4, '#b91c1c'); });
+        }
       }
 
       if (has('toran')) {
@@ -217,7 +288,7 @@ window.FestivalFX = (() => {
           oval(x, y - 22, 40, 40, g);
           oval(x, y - 19, 5, 13 * f, '#ff8c1a'); oval(x, y - 15, 2.5, 6 * f, '#fff3b0');
           c.fillStyle = '#a8512a'; c.beginPath(); c.ellipse(x, y - 6, 20, 14, 0, 0, Math.PI); c.fill();
-          oval(x, y - 6, 20, 4, '#7c3618');
+          oval(x, y - 6, 20, 4, '#7c3618'); face(x, y + 1, 0.8);
         }
       }
       raf = requestAnimationFrame(frame);
