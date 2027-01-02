@@ -515,7 +515,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       try {
         setSyncStatus('Syncing', 'Saving to Firestore…');
         const ref = fb.doc(fb.db, 'planner_snapshots', firebaseUser.uid);
-        await fb.setDoc(ref, { state, updatedAt: new Date().toISOString() }, { merge: true });
+        await fb.setDoc(ref, { state: JSON.parse(JSON.stringify(state)), updatedAt: new Date().toISOString() }, { merge: true });
         setSyncStatus('Synced', `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
         if (!silent) showToast('Pushed to Firebase');
       } catch (err) {
@@ -4537,7 +4537,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
             time: '',
             tag: fest.tag,
             emoji: fest.emoji,
-            festKey: fest.festKey,
+            ...(fest.festKey && { festKey: fest.festKey }),
           });
           added = true;
         }
