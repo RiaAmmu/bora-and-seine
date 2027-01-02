@@ -2349,9 +2349,10 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const todayIso = toIsoDate(today);
-      const totalDays = 365;
-      const start = new Date(today);
-      start.setDate(today.getDate() - (totalDays - 1));
+      // Calendar year, filling from 1 January on the left
+      const year = today.getFullYear();
+      const start = new Date(year, 0, 1);
+      const totalDays = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365;
 
       let loggedCount = 0;
       const cells = [];
@@ -2440,10 +2441,16 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       const weights = (gym.weights || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const weightDateInput = document.getElementById('weight-date');
       if (weightDateInput && !weightDateInput.value) weightDateInput.value = toIsoDate(new Date());
+      const HEIGHT_CM = 149;
+      const latestWeight = (state.gym?.weights || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+      const wBmi = document.getElementById('weight-bmi-badge');
+      if (wBmi) wBmi.textContent = latestWeight ? `BMI: ${(Number(latestWeight.kg) / (HEIGHT_CM / 100) ** 2).toFixed(1)}` : 'BMI: —';
       const wSummary = document.getElementById('weight-summary'), wAvg = document.getElementById('weight-avg-badge'), wDelta = document.getElementById('weight-delta-badge'), wHist = document.getElementById('weight-history');
       if (weights.length) {
         const latest = Number(weights[0].kg), baseline = Number(weights[weights.length - 1].kg), diff = Number((latest - baseline).toFixed(1));
-        const recent7 = weights.slice(0, 7);
+        const from = new Date(`${weights[0].date}T00:00:00`);
+        from.setDate(from.getDate() - 6);
+        const recent7 = weights.filter((x) => x.date >= toIsoDate(from));
         const avg7 = (recent7.reduce((sum, x) => sum + Number(x.kg || 0), 0) / recent7.length).toFixed(1);
         const prevDiff = weights.length > 1 ? Number((latest - Number(weights[1].kg)).toFixed(1)) : null;
         if (wSummary) wSummary.textContent = `Latest: ${latest} kg (${weights[0].date})${prevDiff !== null ? ` · ${prevDiff > 0 ? '+' : ''}${prevDiff} kg vs prev day` : ''} · ${weights.length} days`;
