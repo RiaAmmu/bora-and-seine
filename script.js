@@ -34,7 +34,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       ],
     };
 
-    const SESSION_GREETING_LANG_INDEX = Math.floor(Math.random() * 5);
+    const SESSION_GREETING_LANG_INDEX = Math.floor(Math.random() * 3);
 
     function getGreetingForTheme(theme) {
       const list = THEME_GREETINGS[theme] || ['Welcome, Ria ♡'];
@@ -862,7 +862,9 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
 
     function applyBackgroundForTheme(theme) {
       const layer = document.getElementById('custom-bg-layer');
-      const url = customBgUrls[festivalBgKey(theme)] || customBgUrls[theme];
+      let url = customBgUrls[festivalBgKey(theme)] || customBgUrls[theme];
+      // Ask Drive for the original size rather than a scaled copy
+      if (url && url.startsWith('https://lh3.googleusercontent.com/d/') && !url.includes('=')) url += '=s0';
       if (url) { layer.style.backgroundImage = `url("${url}")`; document.body.classList.add('has-custom-bg'); }
       else { layer.style.backgroundImage = ''; document.body.classList.remove('has-custom-bg'); }
     }
