@@ -4424,7 +4424,6 @@
       const layer = document.getElementById('festival-ambient-layer');
       const badge = document.getElementById('festival-header-badge');
       if (!layer) return;
-      window.FestivalFX?.stop();
       layer.innerHTML = '';
       if (badge) { badge.classList.add('hidden'); badge.textContent = ''; }
       if (!festKey || !FESTIVAL_THEMES[festKey]) return;
@@ -4437,7 +4436,6 @@
         badge.classList.remove('hidden');
       }
 
-      window.FestivalFX?.start(layer, festKey);
     }
 
     function openFestivalWishModal(festKey, customTitle = '') {
