@@ -4313,6 +4313,53 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       { id: 'fest_2027_09_15', date: '2027-09-15', title: 'Chuseok', tag: 'holiday', emoji: '🌕', hour: 'all-day', festKey: 'chuseok' },
     );
 
+    // Korean, French and BTS ARMY dates
+    INDIAN_FESTIVALS_CALENDAR.push(
+      { id: 'kr_2027_02_20', date: '2027-02-20', title: 'Jeongwol Daeboreum', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_05_05', date: '2027-05-05', title: 'Children\'s Day (Korea)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_05_13', date: '2027-05-13', title: 'Buddha\'s Day (Korea)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_06_06', date: '2027-06-06', title: 'Memorial Day (Korea)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_06_09', date: '2027-06-09', title: 'Dano Festival', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_07_17', date: '2027-07-17', title: 'Constitution Day (Korea)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_08_15', date: '2027-08-15', title: 'Gwangbokjeol (Liberation Day)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_10_03', date: '2027-10-03', title: 'National Foundation Day (Korea)', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'kr_2027_10_09', date: '2027-10-09', title: 'Hangeul Day', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day' },
+      { id: 'fr_2027_01_06', date: '2027-01-06', title: 'Épiphanie', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_02_02', date: '2027-02-02', title: 'La Chandeleur', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_03_28', date: '2027-03-28', title: 'Pâques (Easter Sunday)', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_03_29', date: '2027-03-29', title: 'Lundi de Pâques', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_01', date: '2027-05-01', title: 'Fête du Travail', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_06', date: '2027-05-06', title: 'Ascension', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_08', date: '2027-05-08', title: 'Victoire 1945', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_16', date: '2027-05-16', title: 'Pentecôte', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_17', date: '2027-05-17', title: 'Lundi de Pentecôte', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_05_30', date: '2027-05-30', title: 'Fête des Mères', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_06_21', date: '2027-06-21', title: 'Fête de la Musique', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_07_14', date: '2027-07-14', title: 'Fête Nationale', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_08_15', date: '2027-08-15', title: 'Assomption', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_11_01', date: '2027-11-01', title: 'La Toussaint', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'fr_2027_11_11', date: '2027-11-11', title: 'Armistice', tag: 'holiday', emoji: '🇫🇷', hour: 'all-day' },
+      { id: 'army_2027_02_18', date: '2027-02-18', title: 'Hobi Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_03_09', date: '2027-03-09', title: 'Yoongi Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_05_15', date: '2027-05-15', title: 'Jimin Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_06_01', date: '2027-06-01', title: 'Festa Fortnight', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_06_03', date: '2027-06-03', title: 'Jungkook Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_06_13', date: '2027-06-13', title: 'Festa', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_07_09', date: '2027-07-09', title: 'ARMY Name Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_07_29', date: '2027-07-29', title: 'Jin Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_08_14', date: '2027-08-14', title: 'Namjoon Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_09_01', date: '2027-09-01', title: 'Kookie Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_09_03', date: '2027-09-03', title: 'Taehyung Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_09_07', date: '2027-09-07', title: 'Yeontan Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_09_12', date: '2027-09-12', title: 'Namjoon Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_10_13', date: '2027-10-13', title: 'Jimin Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_10_14', date: '2027-10-14', title: 'ARMY Independence Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_11_07', date: '2027-11-07', title: 'Yoongi Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_12_04', date: '2027-12-04', title: 'Seokjinnie Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_12_24', date: '2027-12-24', title: 'Hoseok Dorm Anniversary', tag: 'special', emoji: '💜', hour: 'all-day' },
+      { id: 'army_2027_12_30', date: '2027-12-30', title: 'Taehyung Day', tag: 'special', emoji: '💜', hour: 'all-day' },
+    );
+
     const FESTIVAL_THEMES = {
       lunarnewyear: { emoji: '🧧', badge: '🧧 Lunar New Year', tag: 'Seollal', title: 'Happy Lunar New Year!', message: 'Wishing you a bright and lucky year.' },
       samil: { emoji: '🇰🇷', badge: '🇰🇷 Independence Movement Day', tag: 'Samiljeol', title: 'Independence Movement Day', message: 'A day to remember courage and freedom.' },
@@ -4505,7 +4552,7 @@ const STORAGE_KEY = 'bora_and_seine_state_v1';
       if (bday) return { key: 'birthday', title: bday.title };
       const festEv = events.find((e) => e.date === todayIso && e.festKey && FESTIVAL_THEMES[e.festKey]);
       if (festEv) return { key: festEv.festKey, title: festEv.title };
-      const staticFest = INDIAN_FESTIVALS_CALENDAR.find((f) => f.date === todayIso);
+      const staticFest = INDIAN_FESTIVALS_CALENDAR.find((f) => f.date === todayIso && f.festKey);
       if (staticFest) return { key: staticFest.festKey, title: staticFest.title };
       return null;
     }
