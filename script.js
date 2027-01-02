@@ -1,4 +1,4 @@
-    const STORAGE_KEY = 'bora_and_seine_state_v1';
+const STORAGE_KEY = 'bora_and_seine_state_v1';
     const OLD_STORAGE_KEY = 'hearth_and_hour_state_v1';
     // One-time copy of data saved under the old name (the old entry stays as a backup)
     try {
@@ -11,36 +11,26 @@
         'Soft Dawn, Ria ♡',
         'Joeun saebyeogieyo, Ria ♡',
         'Douce aube, Ria ♡',
-        'सुप्रभात, Ria ♡',
-        'శుభోదయం, Ria ♡',
       ],
       morning: [
         'Good Morning, Ria ☀️',
         'Joeun achimieyo, Ria ☀️',
         'Bonjour, Ria ☀️',
-        'शुभ प्रभात, Ria ☀️',
-        'శుభోదయం, Ria ☀️',
       ],
       afternoon: [
         'Good Afternoon, Ria 🌤️',
         'Annyeonghaseyo, Ria 🌤️',
         'Bon après-midi, Ria 🌤️',
-        'नमस्ते, Ria 🌤️',
-        'శుభ మధ్యాహ్నం, Ria 🌤️',
       ],
       evening: [
         'Golden Evening, Ria 🌇',
         'Joeun jeonyeogieyo, Ria 🌇',
         'Bonsoir, Ria 🌇',
-        'शुभ संध्या, Ria 🌇',
-        'శుభ సాయంత్రం, Ria 🌇',
       ],
       night: [
         'Quiet Night, Ria 🌙',
         'Jal jayo, Ria 🌙',
         'Bonne nuit, Ria 🌙',
-        'शुभ रात्रि, Ria 🌙',
-        'శుభ రాత్రి, Ria 🌙',
       ],
     };
 
@@ -647,6 +637,94 @@
       { key: 'evening', label: 'Evening', hours: '5:00 PM – 7:59 PM', emoji: '🌇' },
       { key: 'night', label: 'Night', hours: '8:00 PM – 3:59 AM', emoji: '🌙' },
     ];
+    // Festival backgrounds: file name (without extension), festival key and time slots
+    const ALL_DAY = ['early-morning', 'morning', 'afternoon', 'evening', 'night'];
+    const DAYTIME = ['early-morning', 'morning', 'afternoon'];
+    const FEST_SLOTS = [
+      ['newYear', 'newyear', 'New Year', ['evening', 'night', 'early-morning']],
+      ['christmasDay', 'christmas', 'Christmas (day)', DAYTIME],
+      ['christmasEvening', 'christmas', 'Christmas (evening)', ['evening', 'night']],
+      ['Diwali', 'diwali', 'Diwali', ['evening', 'night']],
+      ['holi', 'holi', 'Holi', DAYTIME],
+      ['lunarNewYear', 'lunarnewyear', 'Lunar New Year', ['morning', 'evening', 'night']],
+      ['chuseok', 'chuseok', 'Chuseok', ['evening', 'night']],
+      ['IndependanceDay', 'independence', 'Independence Days', DAYTIME],
+      ['dasara', 'dussehra', 'Dasara', ['afternoon', 'evening']],
+      ['krishnaAshtami', 'janmashtami', 'Krishna Janmashtami', ['evening', 'night']],
+      ['ganeshPooja', 'ganesh', 'Ganesh Chaturthi', ['morning', 'afternoon', 'evening']],
+      ['birthday', 'birthday', 'Birthday', ALL_DAY],
+    ].map(([file, fest, label, times]) => ({ key: `fest-${file}`, file, fest, label, times, emoji: '🎉', hours: times.join(', ') }));
+    const ALL_BG_SLOTS = () => [...TIME_SLOTS, ...FEST_SLOTS];
+    let previewBgSlot = null;
+
+    // The festival image for this time slot, if one is due and uploaded
+    function festivalBgKey(theme) {
+      if (previewBgSlot) return previewBgSlot;
+      const now = new Date();
+      // After midnight the previous evening's festival continues (except on 1 January)
+      if (now.getHours() < 4 && !(now.getMonth() === 0 && now.getDate() === 1)) now.setDate(now.getDate() - 1);
+      const today = detectTodaysFestival(now);
+      if (!today) return null;
+      let fest = today.key;
+      if (fest === 'samil' || /independence|liberation/i.test(today.title || '')) fest = 'independence';
+      const match = FEST_SLOTS.find((f) => f.fest === fest && f.times.includes(theme) && customBgUrls[f.key]);
+      return match ? match.key : null;
+    }
+
+    function previewFestivalBg(slot) {
+      previewBgSlot = slot;
+      closeSettingsDrawer();
+      applyBackgroundForTheme(document.body.getAttribute('data-theme') || 'afternoon');
+      setTimeout(() => { previewBgSlot = null; applyBackgroundForTheme(document.body.getAttribute('data-theme') || 'afternoon'); }, 8000);
+    }
+
+    // Upload several images at once; each is matched to a slot by its file name
+    async function handleBulkBackgroundUpload(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      const skipped = [];
+      let done = 0;
+      for (const file of files) {
+        const name = file.name.replace(/\.[^.]+$/, '').toLowerCase();
+        const slot = ALL_BG_SLOTS().find((x) => (x.file || x.key).toLowerCase() === name);
+        if (!slot) { skipped.push(file.name); continue; }
+        await handleBackgroundUpload({ target: { files: [file], value: '' } }, slot.key, slot.label);
+        done += 1;
+      }
+      showToast(`Added ${done} image(s)${skipped.length ? `; not matched: ${skipped.join(', ')}` : ''}`);
+    }
+
+    // Link the images already in the Drive folder to their slots, by file name
+    async function loadBackgroundsFromDrive() {
+      if (!state.gsheetUrl) { showToast('Save your Apps Script URL first'); return; }
+      showToast('Reading your Drive folder…');
+      try {
+        const resp = await fetch(state.gsheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ type: 'list_backgrounds', token: state.gsheetToken || '' }),
+        });
+        const data = await resp.json();
+        if (!data.ok || !Array.isArray(data.files)) { showToast(data.error || 'Update and redeploy your Apps Script'); return; }
+        const media = ensureMediaUrls();
+        let done = 0;
+        for (const file of data.files) {
+          const name = file.name.replace(/\.[^.]+$/, '').toLowerCase();
+          const slot = ALL_BG_SLOTS().find((x) => (x.file || x.key).toLowerCase() === name);
+          if (!slot) continue;
+          media.backgrounds[slot.key] = file.url;
+          await deleteBackgroundBlob(slot.key);
+          done += 1;
+        }
+        saveState();
+        await hydrateBackgroundUrls();
+        showToast(`Loaded ${done} background(s) from Drive`);
+      } catch (err) {
+        console.warn('Drive load failed:', err);
+        showToast('Could not read the Drive folder');
+      }
+    }
+
     let bgDb = null;
     let bgStorageMode = 'indexeddb';
     const customBgUrls = {};
@@ -765,7 +843,7 @@
 
     async function hydrateBackgroundUrls() {
       const media = ensureMediaUrls();
-      for (const s of TIME_SLOTS) {
+      for (const s of ALL_BG_SLOTS()) {
         if (customBgUrls[s.key] && customBgUrls[s.key].startsWith('blob:')) {
           URL.revokeObjectURL(customBgUrls[s.key]);
         }
@@ -784,7 +862,7 @@
 
     function applyBackgroundForTheme(theme) {
       const layer = document.getElementById('custom-bg-layer');
-      const url = customBgUrls[theme];
+      const url = customBgUrls[festivalBgKey(theme)] || customBgUrls[theme];
       if (url) { layer.style.backgroundImage = `url("${url}")`; document.body.classList.add('has-custom-bg'); }
       else { layer.style.backgroundImage = ''; document.body.classList.remove('has-custom-bg'); }
     }
@@ -800,7 +878,7 @@
 
     function updateStorageBadge() {
       const badge = document.getElementById('storage-status-badge');
-      if (badge) badge.textContent = bgStorageMode === 'indexeddb' ? `IndexedDB Ready • ${Object.keys(customBgUrls).length}/5 uploaded` : `Session Fallback • ${Object.keys(customBgUrls).length}/5 uploaded`;
+      if (badge) badge.textContent = bgStorageMode === 'indexeddb' ? `IndexedDB Ready • ${Object.keys(customBgUrls).length}/${ALL_BG_SLOTS().length} uploaded` : `Session Fallback • ${Object.keys(customBgUrls).length}/${ALL_BG_SLOTS().length} uploaded`;
     }
 
     function updateAutoSyncUI() {
@@ -842,7 +920,7 @@
     function renderBackgroundSlots() {
       const container = document.getElementById('bg-slots-container');
       if (!container) return;
-      container.innerHTML = TIME_SLOTS.map((slot) => {
+      container.innerHTML = `<button type="button" onclick="loadBackgroundsFromDrive()" class="accent-btn w-full px-3 py-2 rounded-xl text-xs font-semibold">Load from Drive</button><label class="accent-btn block px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer text-center">Upload all images (matched by file name)<input type="file" multiple accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBulkBackgroundUpload(event)" /></label>` + ALL_BG_SLOTS().map((slot) => {
         const hasImg = Boolean(customBgUrls[slot.key]);
         return `
           <div class="p-3.5 rounded-2xl bg-black/5 flex items-center justify-between gap-3">
@@ -859,6 +937,7 @@
                 Upload
                 <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBackgroundUpload(event, '${slot.key}', '${slot.label}')" />
               </label>
+              ${hasImg && slot.fest ? `<button type="button" onclick="previewFestivalBg('${slot.key}')" class="px-3 py-1 rounded-xl text-[11px] font-semibold border border-[var(--glass-border)]">Preview</button>` : ''}
               ${hasImg ? `<button type="button" onclick="resetBackgroundSlot('${slot.key}', '${slot.label}')" class="px-3 py-1 rounded-xl text-[11px] font-semibold border border-[var(--glass-border)] hover:text-rose-500 transition">Reset</button>` : ''}
             </div>
           </div>`;
@@ -872,13 +951,13 @@
       const persisted = await saveBackgroundBlob(slot, file, file.name);
       if (customBgUrls[slot] && customBgUrls[slot].startsWith('blob:')) URL.revokeObjectURL(customBgUrls[slot]);
       customBgUrls[slot] = URL.createObjectURL(file);
-      if (document.body.getAttribute('data-theme') === slot) applyBackgroundForTheme(slot);
+      applyBackgroundForTheme(document.body.getAttribute('data-theme') || 'afternoon');
       renderBackgroundSlots();
       updateStorageBadge();
-      if (firebaseUser) {
+      if (state.gsheetUrl) {
         showToast(`Uploading ${label} to cloud…`);
         const cloudUrl = await uploadMediaToStorage('backgrounds', slot, file);
-        showToast(cloudUrl ? `Saved ${label} to Firebase Storage` : `Saved ${label} locally (cloud upload failed)`);
+        showToast(cloudUrl ? `Saved ${label} to Google Drive` : `Saved ${label} locally (cloud upload failed)`);
       } else {
         showToast(persisted ? `Saved ${label} background to IndexedDB` : `Applied ${label} (session fallback)`);
       }
@@ -896,7 +975,7 @@
     }
 
     async function resetAllCustomBackgrounds() {
-      for (const slotObj of TIME_SLOTS) {
+      for (const slotObj of ALL_BG_SLOTS()) {
         await deleteBackgroundBlob(slotObj.key);
         await deleteMediaFromStorage('backgrounds', slotObj.key);
         if (customBgUrls[slotObj.key] && customBgUrls[slotObj.key].startsWith('blob:')) URL.revokeObjectURL(customBgUrls[slotObj.key]);
@@ -1968,7 +2047,7 @@
         showToast(`Uploading ${label} to cloud…`);
         const cloudUrl = await uploadMediaToStorage('videos', slot, file);
         if (cloudUrl) {
-          showToast(`Saved ${label} to Firebase Storage`);
+          showToast(`Saved ${label} to Google Drive`);
           hydrateVideoGuides(slot);
         } else {
           showToast(`Playing ${label} locally (cloud upload failed)`);
@@ -4226,7 +4305,16 @@
       { id: 'fest_2027_12_25', date: '2027-12-25', title: 'Christmas', tag: 'holiday', emoji: '🎄', hour: 'all-day', festKey: 'christmas' },
     ];
 
+    INDIAN_FESTIVALS_CALENDAR.push(
+      { id: 'fest_2027_02_07', date: '2027-02-07', title: 'Lunar New Year (Seollal)', tag: 'holiday', emoji: '🧧', hour: 'all-day', festKey: 'lunarnewyear' },
+      { id: 'fest_2027_03_01', date: '2027-03-01', title: 'Korean Independence Movement Day', tag: 'holiday', emoji: '🇰🇷', hour: 'all-day', festKey: 'samil' },
+      { id: 'fest_2027_09_15', date: '2027-09-15', title: 'Chuseok', tag: 'holiday', emoji: '🌕', hour: 'all-day', festKey: 'chuseok' },
+    );
+
     const FESTIVAL_THEMES = {
+      lunarnewyear: { emoji: '🧧', badge: '🧧 Lunar New Year', tag: 'Seollal', title: 'Happy Lunar New Year!', message: 'Wishing you a bright and lucky year.' },
+      samil: { emoji: '🇰🇷', badge: '🇰🇷 Independence Movement Day', tag: 'Samiljeol', title: 'Independence Movement Day', message: 'A day to remember courage and freedom.' },
+      chuseok: { emoji: '🌕', badge: '🌕 Chuseok', tag: 'Harvest moon', title: 'Happy Chuseok!', message: 'Wishing you a full moon and a full table.' },
       newyear: {
         badge: '🎆 Happy New Year!',
         tag: 'New Year Celebration',
@@ -4408,8 +4496,8 @@
       if (added) saveState();
     }
 
-    function detectTodaysFestival() {
-      const todayIso = toIsoDate(new Date());
+    function detectTodaysFestival(date = new Date()) {
+      const todayIso = toIsoDate(date);
       const events = state.calendar?.events || [];
       const bday = events.find((e) => e.date === todayIso && /birthday|bday/i.test(e.title || ''));
       if (bday) return { key: 'birthday', title: bday.title };
@@ -4480,6 +4568,13 @@
       const img = document.getElementById('guide-lightbox-img');
       if (img) img.style.transform = `translate(${guidePanX}px, ${guidePanY}px) scale(${guideZoom})`;
     }
+
+    // Move to the next time slot (and festival image) while the page stays open
+    setInterval(() => {
+      const theme = state.autoSyncBackground !== false ? detectTimeOfDay() : document.body.getAttribute('data-theme');
+      if (theme !== document.body.getAttribute('data-theme')) setTheme(theme, false);
+      else applyBackgroundForTheme(theme);
+    }, 60000);
 
     window.addEventListener('DOMContentLoaded', async () => {
       buildStarsAndFireflies();
