@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theatre · Bora &amp; Seine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="room.css">
+</head>
+<body data-room="theatre" data-theme="afternoon">
+  <main class="room">
+    <header class="glass-strong rounded-3xl p-5 flex items-center justify-between gap-3">
+      <div><h1 class="font-serif text-3xl font-bold">Theatre</h1><p class="text-sm text-muted">Your movie, drama and concert nook</p></div>
+      <div class="flex gap-2">
+        <button id="view" type="button" class="accent-btn px-3 py-2 rounded-xl text-xs font-semibold">Hide panel</button>
+        <a href="index.html" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--glass-border)]">Planner</a>
+      </div>
+    </header>
+    <section id="panel" class="glass-strong rounded-3xl p-5 space-y-3">
+      <form id="add" class="flex flex-wrap gap-2">
+        <input id="name" required placeholder="Show, film or concert" class="field">
+        <input id="extra" placeholder="Where to watch" class="field">
+        <select id="status" class="field"><option>To watch</option><option>Watching</option><option>Watched</option></select>
+        <button class="accent-btn px-4 py-2 rounded-xl text-sm font-semibold">+ Add</button>
+      </form>
+      <ul id="list" class="space-y-2"></ul>
+    </section>
+  </main>
+  <script src="room.js"></script>
+</body>
+</html>
